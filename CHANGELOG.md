@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+- Compile errors in Unity 6000.7, where `GetInstanceID` and `InstanceIDToObject` are no longer usable. Unity 6000.0 and up is still supported
+- Static field cleanup warnings (`UAL0010` and `UAL0013`) from the package in Unity 6000.7
+
 ## [v0.3.1] - 2026-11-05
 
 ### Added

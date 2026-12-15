@@ -679,7 +679,11 @@ namespace CG.CombatFramework.Editor
 
         private string Where(Component component) => component.transform == prefab.transform ? null : AnimationUtility.CalculateTransformPath(component.transform, prefab.transform);
 
+#if UNITY_6000_3_OR_NEWER
+        private string FieldKey(PartInfo info, Component component) => $"{k_FieldKey}{info.Type.FullName}:{Where(component)}:{component.GetEntityId()}";
+#else
         private string FieldKey(PartInfo info, Component component) => $"{k_FieldKey}{info.Type.FullName}:{Where(component)}:{component.GetInstanceID()}";
+#endif
 
         private VisualElement FieldCard(PartInfo info, Component component)
         {

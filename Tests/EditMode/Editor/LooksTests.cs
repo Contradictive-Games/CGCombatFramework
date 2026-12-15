@@ -359,7 +359,7 @@ namespace CG.CombatFramework.Tests
             var texture = MakeTexture();
             var icon = new BlockIcon();
             icon.SetIcon(k_Texture);
-            Assert.AreEqual(texture.GetInstanceID(), icon.style.backgroundImage.value.texture.GetInstanceID());
+            Assert.AreEqual(texture, icon.style.backgroundImage.value.texture);
 
             icon.SetIcon("faction");
             Assert.AreEqual(StyleKeyword.Null, icon.style.backgroundImage.keyword);

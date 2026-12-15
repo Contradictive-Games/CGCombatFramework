@@ -4,6 +4,11 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
+#if UNITY_6000_3_OR_NEWER
+using ObjectId = UnityEngine.EntityId;
+#else
+using ObjectId = System.Int32;
+#endif
 
 namespace CG.CombatFramework.Editor
 {
@@ -40,7 +45,7 @@ namespace CG.CombatFramework.Editor
         private static bool soloLoaded;
         private static HashSet<(string unit, string firable)> hidden;
         private static Dictionary<string, string> unitSolo;
-        private static readonly Dictionary<int, string> keys = new();
+        private static readonly Dictionary<ObjectId, string> keys = new();
 
         private struct Shot
         {
@@ -269,7 +274,11 @@ namespace CG.CombatFramework.Editor
 
         private static string KeyOf(Unit unit)
         {
+#if UNITY_6000_3_OR_NEWER
+            var id = unit.GetEntityId();
+#else
             int id = unit.GetInstanceID();
+#endif
             if(keys.TryGetValue(id, out var key)) return key;
             var global = GlobalObjectId.GetGlobalObjectIdSlow(unit);
             key = global.identifierType != 0 ? "g" + global : "i" + id;
@@ -355,7 +364,12 @@ namespace CG.CombatFramework.Editor
             if((RangeScope)StudioPrefs.GetInt(k_Scope, 0) == RangeScope.AllUnits)
             {
                 var stage = PrefabStageUtility.GetCurrentPrefabStage();
-                return stage != null ? stage.prefabContentsRoot.GetComponentsInChildren<Unit>() : Object.FindObjectsByType<Unit>(FindObjectsSortMode.None);
+                if(stage != null) return stage.prefabContentsRoot.GetComponentsInChildren<Unit>();
+#if UNITY_6000_5_OR_NEWER
+                return Object.FindObjectsByType<Unit>();
+#else
+                return Object.FindObjectsByType<Unit>(FindObjectsSortMode.None);
+#endif
             }
             var units = new List<Unit>();
             foreach(var selected in Selection.gameObjects)

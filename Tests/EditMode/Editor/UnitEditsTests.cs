@@ -107,10 +107,9 @@ namespace CG.CombatFramework.Tests
         {
             UnitEdits.AddPart(prefab, UnitParts.Of(UnitPart.Stats));
             var stats = Reload().GetComponent<StatsComponent>();
-            int id = stats.GetInstanceID();
             UnitEdits.AddPart(prefab, Part<TestBob>());
             Assert.IsTrue(stats != null);
-            Assert.AreEqual(id, Reload().GetComponent<StatsComponent>().GetInstanceID());
+            Assert.AreEqual(stats, Reload().GetComponent<StatsComponent>());
         }
 
         [Test]

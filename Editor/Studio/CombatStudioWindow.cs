@@ -107,11 +107,14 @@ namespace CG.CombatFramework.Editor
         }
 
         [OnOpenAsset]
-        private static bool OnOpenAsset(int instanceId, int line)
+#if UNITY_6000_3_OR_NEWER
+        private static bool OnOpenAsset(EntityId id, int line) => OpenAsset(EditorUtility.EntityIdToObject(id) as ScriptableObject);
+#else
+        private static bool OnOpenAsset(int id, int line) => OpenAsset(EditorUtility.InstanceIDToObject(id) as ScriptableObject);
+#endif
+
+        private static bool OpenAsset(ScriptableObject target)
         {
-#pragma warning disable CS0618
-            var target = EditorUtility.InstanceIDToObject(instanceId) as ScriptableObject;
-#pragma warning restore CS0618
             if(target == null || StudioKinds.IndexOf(target.GetType()) < 0) return false;
             Open(target);
             return true;

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [v0.3.2] - 2026-12-15
+
 ### Fixed
 - Compile errors in Unity 6000.7, where `GetInstanceID` and `InstanceIDToObject` are no longer usable. Unity 6000.0 and up is still supported
 - Static field cleanup warnings (`UAL0010` and `UAL0013`) from the package in Unity 6000.7
@@ -250,7 +252,8 @@ Compared with v0.2.0. Medians from `Tests/Performance`, Unity 6000.3 editor (Mon
     - PlayMode
     - Performance
 
-[Unreleased]: https://github.com/Contradictive-Games/CGCombatFramework/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/Contradictive-Games/CGCombatFramework/compare/v0.3.2...HEAD
+[v0.3.2]: https://github.com/Contradictive-Games/CGCombatFramework/compare/v0.3.1...v0.3.2
 [v0.3.1]: https://github.com/Contradictive-Games/CGCombatFramework/compare/v0.3.0...v0.3.1
 [v0.3.0]: https://github.com/Contradictive-Games/CGCombatFramework/compare/v0.2.0...v0.3.0
 [v0.2.0]: https://github.com/Contradictive-Games/CGCombatFramework/compare/v0.1.2...v0.2.0

@@ -9,6 +9,7 @@ namespace CG.CombatFramework
     public sealed class Projectile : MonoBehaviour, ITickable
     {
         private const float k_RetargetInterval = 0.25f;
+        private const float k_OverlapRadius = 0.01f;
 
         private readonly HashSet<IUnit> alreadyHit = new();
         private readonly List<HitCandidate> impacts = new();
@@ -82,6 +83,8 @@ namespace CG.CombatFramework
             Vector3 stopNormal = default;
             var source = shot.Effect.SourceUnit;
 
+            if(flight.Radius <= 0f) AddOverlaps(from, dir, source);
+
             for (int i = 0; i < count && impacts.Count < unitsLeft; i++)
             {
                 var hit = buffer[i];
@@ -114,6 +117,23 @@ namespace CG.CombatFramework
             transform.SetPositionAndRotation(from + move, Facing(velocity, dir));
             travelled += step;
             if (age >= flight.Lifetime) Stop(transform.position, -dir, ProjectileStopReason.Expired);
+        }
+
+        private void AddOverlaps(Vector3 from, Vector3 dir, IUnit source)
+        {
+            var buffer = PhysicsBuffers.Colliders;
+            int count = Physics.OverlapSphereNonAlloc(from, k_OverlapRadius, buffer, flight.Mask, flight.Triggers);
+            for(int i =0; i < count && impacts.Count < unitsLeft; i++)
+            {
+                if(!HitResolver.TryResolve(buffer[i], out var unit, out var hitbox)) continue;
+                AddImpact(unit, source, new HitData(from, -dir, dir, hitbox, travelled), 0f);
+            }
+        }
+
+        private void AddImpact(IUnit unit, IUnit source, in HitData hit, float distance)
+        {
+            if(ReferenceEquals(unit, source) || !unit.IsAlive || !alreadyHit.Add(unit)) return;
+            impacts.Add(new HitCandidate(unit, in hit, distance));
         }
 
         private void Steer(float deltaTime)

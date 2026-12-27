@@ -232,7 +232,14 @@ namespace CG.CombatFramework
             }
             for(int i = 0; i < tickables.Count && IsSpawned; i++)
             {
-                tickables[i].Tick(deltaTime);
+                try
+                {
+                    tickables[i].Tick(deltaTime);
+                }
+                catch(Exception e)
+                {
+                    Debug.LogException(e, this);
+                }
             }
         }
 

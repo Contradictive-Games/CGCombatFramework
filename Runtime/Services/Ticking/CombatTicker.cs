@@ -85,7 +85,13 @@ namespace CG.CombatFramework
                 foreach(var tickable in tickables)
                 {
                     if(pendingRemoves.Count > 0 && pendingRemoves.Contains(tickable)) continue;
-                    tickable.Tick(deltaTime);
+                    try {
+                        tickable.Tick(deltaTime);
+                    }
+                    catch(System.Exception e)
+                    {
+                        Debug.LogException(e, tickable as Object);
+                    }
                 }
             }
             finally

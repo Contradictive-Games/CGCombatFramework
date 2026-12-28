@@ -67,9 +67,10 @@ namespace CG.CombatFramework
 
             var calc = pipeline != null ? pipeline.Run(in request, owner) : new DamageCalculation(in request, owner);
 
+            bool nested = applyingDamage;
             applyingDamage = true;
             float dealt = resource.Remove(calc.Amount, ChangeReason.Damage, request.Context);
-            applyingDamage = false;
+            applyingDamage = nested;
 
             var result = new DamageResult(in request, calc.Result, dealt, calc.Absorbed, calc.Amount - dealt, calc.IsCrit, deathPending);
 

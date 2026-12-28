@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace CG.CombatFramework
@@ -18,31 +19,49 @@ namespace CG.CombatFramework
 
         [SerializeField] private Entry[] modifiers = Array.Empty<Entry>();
 
-        public void OnApplied(StatusEffectInstance effect) => AddAll(effect);
+        private Dictionary<StatusEffectInstance, StatModifier[]> applied;
+        private Dictionary<StatusEffectInstance, StatModifier[]> Applied => applied ??= new();
 
-        public void OnStacksChanged(StatusEffectInstance effect, int previousStacks)
-        {
-            RemoveAll(effect);
-            AddAll(effect);
-        }
-
-        public void OnRemoved(StatusEffectInstance effect, EffectRemoveReason reason) => RemoveAll(effect);
-
-        private void AddAll(StatusEffectInstance effect)
+        public void OnApplied(StatusEffectInstance effect)
         {
             if(!effect.Host.TryGet<IStatProvider>(out var stats)) return;
-            for(int i = 0; i < modifiers.Length; i++)
+            var added = new StatModifier[modifiers.Length];
+            Applied[effect] = added;
+            for(int i = 0 ; i < modifiers.Length; i++)
             {
                 var entry = modifiers[i];
                 if(entry.Stat == null) continue;
-                float value = entry.PerStack ? entry.Value  * effect.Stacks : entry.Value;
-                stats.GetOrCreate(entry.Stat).AddModifier(new StatModifier(value, entry.Type, (effect, this)));
+                added[i] = new StatModifier(ValueOf(in entry, effect), entry.Type, effect);
+                stats.GetOrCreate(entry.Stat).AddModifier(added[i]);
             }
         }
 
-        private void RemoveAll(StatusEffectInstance effect)
+
+        public void OnStacksChanged(StatusEffectInstance effect, int previousStacks)
         {
-            if(effect.Host.TryGet<IStatProvider>(out var stats)) stats.RemoveAllModifiersFromSource((effect, this));
+            if(!Applied.TryGetValue(effect, out var added) || !effect.Host.TryGet<IStatProvider>(out var stats)) return;
+            for(int i = 0; i < added.Length; i++)
+            {
+                var entry = modifiers[i];
+                if(added[i] == null || !entry.PerStack) continue;
+                stats.GetOrCreate(entry.Stat).TrySetModifierValue(added[i], ValueOf(in entry, effect));
+            }
+        }
+
+
+        public void OnRemoved(StatusEffectInstance effect, EffectRemoveReason reason)
+        {
+            if(!Applied.Remove(effect, out var added) || !effect.Host.TryGet<IStatProvider>(out var stats)) return;
+            for(int i = 0; i < added.Length; i++)
+            {
+                if(added[i] != null) stats.GetOrCreate(modifiers[i].Stat).TryRemoveModifier(added[i]);
+            }
+        }
+
+
+        private static float ValueOf(in Entry entry, StatusEffectInstance effect)
+        {
+            return entry.PerStack ? entry.Value * effect.Stacks : entry.Value;
         }
     }
 }

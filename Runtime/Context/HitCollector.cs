@@ -7,7 +7,7 @@ namespace CG.CombatFramework
         private static readonly Stack<HitCollector> pool = new();
 
         private readonly List<HitCandidate> hits = new();
-        private readonly HashSet<IUnit> seen = new();
+        private readonly Dictionary<IUnit, int> seen = new();
 
         public IReadOnlyList<HitCandidate> Hits => hits;
 
@@ -25,7 +25,13 @@ namespace CG.CombatFramework
 
         public bool Add(IUnit unit, in HitData hit, float distance)
         {
-            if(unit == null || !unit.IsSpawned || !seen.Add(unit)) return false;
+            if(unit == null || !unit.IsSpawned) return false;
+            if(seen.TryGetValue(unit, out int index))
+            {
+                if(distance < hits[index].Distance) hits[index] = new HitCandidate(unit, hit.AtDistance(distance), distance);
+                return false;
+            }
+            seen.Add(unit, hits.Count);
             hits.Add(new HitCandidate(unit, hit.AtDistance(distance), distance));
             return true;
         }
@@ -46,6 +52,6 @@ namespace CG.CombatFramework
         }
 
 
-        public bool Contains(IUnit unit) => unit != null && seen.Contains(unit);
+        public bool Contains(IUnit unit) => unit != null && seen.ContainsKey(unit);
     }
 }

@@ -73,6 +73,16 @@ namespace CG.CombatFramework
         }
 
 
+        public bool TrySetModifierValue(StatModifier modifier, float value)
+        {
+            if(modifier == null || !modifiers.Contains(modifier)) return false;
+            if(modifier.Value.Equals(value)) return true;
+            modifier.Value = value;
+            MarkDirty();
+            return true;
+        }
+
+        
         public int RemoveAllModifiersFromSource(object source)
         {
             int removed = 0;

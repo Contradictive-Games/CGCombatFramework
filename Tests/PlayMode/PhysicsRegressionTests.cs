@@ -49,6 +49,24 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test]
+        public void ThinProjectile_InsideATriggerVolume_StillHitsUnits()
+        {
+            var zone = world.Wall(Vector3.zero, new Vector3(100f, 100f, 100f));
+            zone.GetComponent<BoxCollider>().isTrigger = true;
+            var enemy = Enemy(20f);
+            world.SyncPhysics();
+            var hits = new CountingEmission();
+            TestRecipes.Shoot(world.CreateProjectileTemplate(), 10f, hits).Emit(Aim());
+            world.Ticks.Run(0.5f);
+            Assert.AreEqual(0, hits.Count);
+
+            enemy.Transform.position = new Vector3(0f, 0f, 5f);
+            world.SyncPhysics();
+            world.Ticks.Step(1f / 60f);
+            Assert.AreEqual(1, hits.Count);
+        }
+
+        [Test]
         public void Projectile_WithStopAfterLastUnitOff_StillStopsAtWalls()
         {
             Enemy(3f);
@@ -89,6 +107,36 @@ namespace CG.CombatFramework.Tests
             else TestRecipes.Deliver(TestRecipes.Configure(TestRecipes.Raycast(20f), ("canHit", canHit)), damage).Emit(Aim());
 
             Assert.AreEqual(60f, TestWorld.HealthOf(enemy), 0.01f);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void CanHit_WithLineOfSight_StillPiercesEveryUnit(bool projectile)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                var part = new GameObject("Part");
+                part.transform.SetParent(player.Transform, false);
+                part.AddComponent<SphereCollider>().radius = 0.4f;
+            }
+            Enemy(3f);
+            Enemy(5f);
+            world.SyncPhysics();
+            var sight = TestRecipes.Configure(new LineOfSightCondition(), ("from", FallOffFrom.Attacker), ("height", 0f));
+            var canHit = new ICondition[] { sight };
+            var hits = new CountingEmission();
+
+            if (projectile)
+            {
+                var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), 360f, hits, pierce: 1);
+                TestRecipes.Configure(gun, ("canHit", canHit)).Emit(Aim());
+                world.Ticks.Step(1f / 60f);
+                Assert.AreEqual(2, hits.Count);
+                return;
+            }
+            var ray = TestRecipes.Configure(TestRecipes.Raycast(20f, pierce: 1), ("canHit", canHit));
+            TestRecipes.Deliver(ray, new IPayload[] { probe }).Emit(Aim());
+            Assert.AreEqual(2, probe.Count);
         }
 
         [TestCase(-2f, 2f)]

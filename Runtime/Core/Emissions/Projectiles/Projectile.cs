@@ -11,12 +11,13 @@ namespace CG.CombatFramework
         private const float k_RetargetInterval = 0.25f;
         private const float k_OverlapRadius = 0.01f;
 
-        private readonly HashSet<IUnit> alreadyHit = new();
+        private readonly HashSet<IUnit> alreadyHit = new(ReferenceComparer<IUnit>.Instance);
         private readonly List<HitCandidate> impacts = new();
         private ObjectPool<Projectile> pool;
         private DeliveryContext shot;
         private ProjectileFlight flight;
         private Vector3 velocity;
+        private Quaternion facing;
         private UnitHandle homingTarget;
         private float age;
         private float travelled;
@@ -47,7 +48,8 @@ namespace CG.CombatFramework
                 ? ArcVelocity(ctx.Origin, ctx.AimPoint, ctx.Direction, settings.Speed, settings.Gravity)
                 : ctx.Direction.normalized * settings.Speed;
 
-            transform.SetPositionAndRotation(ctx.Origin, Facing(velocity, ctx.Direction));
+            facing = Facing(velocity, ctx.Direction);
+            transform.SetPositionAndRotation(ctx.Origin, facing);
             gameObject.SetActive(true);
             IsInAir = true;
             CombatServices.TickSource.Register(this);
@@ -71,8 +73,13 @@ namespace CG.CombatFramework
 
             Vector3 dir = step > 0.00001f ? move / step : shot.Direction;
 
+            var source = shot.Effect.SourceUnit;
+            bool thin = flight.Radius <= 0f;
+            bool nearUnit = false;
+            bool nearAnything = !thin || Sweep(from, from + move, source, out nearUnit);
+
             var buffer = PhysicsBuffers.Hits;
-            int count = step <= 0.00001f ? 0 : flight.Radius > 0f
+            int count = step <= 0.00001f || !nearAnything ? 0 : !thin
                 ? Physics.SphereCastNonAlloc(from, flight.Radius, dir, buffer, step, flight.Mask, flight.Triggers)
                 : Physics.RaycastNonAlloc(from, dir, buffer, step, flight.Mask, flight.Triggers);
             PhysicsSort.ByDistance(buffer, count);
@@ -81,9 +88,8 @@ namespace CG.CombatFramework
             bool hitWorld = false;
             Vector3 stopPoint = default;
             Vector3 stopNormal = default;
-            var source = shot.Effect.SourceUnit;
 
-            if(flight.Radius <= 0f) AddOverlaps(from, dir, source);
+            if(nearUnit) AddOverlaps(from, dir, source);
 
             for (int i = 0; i < count; i++)
             {
@@ -114,9 +120,25 @@ namespace CG.CombatFramework
                 return;
             }
 
-            transform.SetPositionAndRotation(from + move, Facing(velocity, dir));
+            if (flight.Gravity > 0f || flight.HomingTurnRate > 0f) facing = Facing(velocity, dir);
+            transform.SetPositionAndRotation(from + move, facing);
             travelled += step;
             if (age >= flight.Lifetime) Stop(transform.position, -dir, ProjectileStopReason.Expired);
+        }
+
+        private bool Sweep(Vector3 from, Vector3 to, IUnit source, out bool nearUnit)
+        {
+            nearUnit = false;
+            var buffer = PhysicsBuffers.Colliders;
+            int count = Physics.OverlapCapsuleNonAlloc(from, to, k_OverlapRadius, buffer, flight.Mask, flight.Triggers);
+            bool nearWorld = false;
+            for(int i = 0; i < count && !nearUnit; i++)
+            {
+                if(!HitResolver.TryResolve(buffer[i], out var unit, out _)) nearWorld = true;
+                else if(!ReferenceEquals(unit, source)) nearUnit = true;
+            }
+            if(count == buffer.Length) nearUnit = true;
+            return nearUnit || nearWorld;
         }
 
         private void AddOverlaps(Vector3 from, Vector3 dir, IUnit source)
@@ -132,9 +154,12 @@ namespace CG.CombatFramework
 
         private void AddImpact(IUnit unit, IUnit source, in HitData hit, float distance)
         {
-            if(ReferenceEquals(unit, source) || !unit.IsAlive || !alreadyHit.Contains(unit)) return;
-            var check = shot.Effect.Retarget(unit, in hit);
-            if(!flight.CanHit.All(in check)) return;
+            if(ReferenceEquals(unit, source) || !unit.IsAlive || alreadyHit.Contains(unit)) return;
+            if(flight.CanHit != null && flight.CanHit.Length > 0)
+            {
+                var check = shot.Effect.Retarget(unit, in hit);
+                if(!flight.CanHit.All(in check)) return;
+            }
             alreadyHit.Add(unit);
             impacts.Add(new HitCandidate(unit, in hit, distance));
         }
@@ -189,7 +214,8 @@ namespace CG.CombatFramework
             bouncesLeft--;
             travelled += Vector3.Distance(transform.position, point);
             velocity = Vector3.Reflect(velocity, normal) * flight.BounceSpeedKept;
-            transform.SetPositionAndRotation(point + normal * 0.01f, Facing(velocity, normal));
+            facing = Facing(velocity, normal);
+            transform.SetPositionAndRotation(point + normal * 0.01f, facing);
             alreadyHit.Clear();
 
             var source = shot.Effect.SourceUnit;

@@ -130,18 +130,22 @@ namespace CG.CombatFramework
         {
             float flat = baseValue;
             float percentAdd = 0f;
-            for(int i = 0; i < modifiers.Count; i++)
+            int count = modifiers.Count;
+            int firstMult = -1;
+            for(int i = 0; i < count; i++)
             {
                 var m = modifiers[i];
-                if(m.Type == StatModifierType.Flat) flat += m.Value;
-                else if(m.Type == StatModifierType.PercentAdd) percentAdd += m.Value;
+                if(m.Type == StatModifierType.Flat) flat += m.Current;
+                else if(m.Type == StatModifierType.PercentAdd) percentAdd += m.Current;
+                else if(firstMult < 0) firstMult = i;
             }
             float result = flat * (1f + percentAdd);
-            for(int i =0;i<modifiers.Count; i++)
+            for(int i = firstMult; i >= 0 && i < count; i++)
             {
-                if(modifiers[i].Type == StatModifierType.PercentMult) result *= 1f +modifiers[i].Value;
+                var m = modifiers[i];
+                if(m.Type == StatModifierType.PercentMult) result *= 1f + m.Current;
             }
-            return Type != null ? Type.Clamp(result) : result;
+            return Type is null ? result : Type.Clamp(result);
         }
 
     }

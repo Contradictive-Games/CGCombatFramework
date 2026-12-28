@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace CG.CombatFramework
@@ -8,7 +7,7 @@ namespace CG.CombatFramework
 
     public sealed class Resource : IResource, ITickable, IStatListener
     {
-        private readonly IReadOnlyList<IRegenRule> regen;
+        private readonly IRegenRule[] regen;
         private readonly MaxChangePolicy maxPolicy;
         private readonly IUnit owner;
         private readonly ListenerList<IResourceListener> listeners = new();
@@ -96,13 +95,14 @@ namespace CG.CombatFramework
             timeSinceLoss += deltaTime;
             timeSinceGain += deltaTime;
             float applied = 0f;
-            if(!RegenPaused && regen.Count > 0)
+            if(!RegenPaused && regen.Length > 0)
             {
                 var state = new RegenState(Current, Max, timeSinceLoss, timeSinceGain);
                 float delta = 0f;
-                for(int i = 0; i < regen.Count; i++)
+                for(int i = 0; i < regen.Length; i++)
                 {
-                    if(regen[i] != null) delta += regen[i].Evaluate(in state, deltaTime);
+                    var rule = regen[i];
+                    if(rule != null) delta += rule.Evaluate(in state, deltaTime);
                 }
                 if(delta > 0f) applied = Add(delta, ChangeReason.Regen);
                 else if(delta < 0f) applied = Remove(-delta, ChangeReason.Regen);

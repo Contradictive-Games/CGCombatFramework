@@ -6,5 +6,6 @@ namespace CG.CombatFramework
     {
         public static readonly Collider[] Colliders = new Collider[256];
         public static readonly RaycastHit[] Hits = new RaycastHit[64];
+        public static readonly RaycastHit[] Sight = new RaycastHit[32];
     }
 }

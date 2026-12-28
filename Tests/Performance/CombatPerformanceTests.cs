@@ -57,7 +57,58 @@ namespace CG.CombatFramework.Tests
                 .Run();
         }
 
-        /// <summary>One tick of 100 projectiles in flight through open space.</summary>
+        /// <summary>A map-sized nova that hits all 200 units, where sorting the hits matters most.</summary>
+        [Test, Performance]
+        public void SphereDelivery_HittingTwoHundredUnits()
+        {
+            world = new TestWorld();
+            var player = world.Spawn(world.CreateTemplate("Player", faction: world.Players));
+            var enemy = world.CreateTemplate("Enemy", faction: world.Enemies);
+            for (int i = 0; i < 200; i++) world.Spawn(enemy, new Vector3((i % 20 - 10) * 2f, 0f, (i / 20 - 5) * 2f));
+            world.SyncPhysics();
+
+            var delivery = TestRecipes.Deliver(TestRecipes.Sphere(60f, QueryCenter.Source),
+                new IPayload[] { new CountingPayload() }, TestRecipes.Relation());
+            var ctx = DeliveryContext.FromUnit(player, null);
+
+            Measure.Method(() => delivery.Emit(in ctx))
+                .SampleGroup(new SampleGroup("Combat Peformance", SampleUnit.Microsecond))
+                .WarmupCount(5)
+                .MeasurementCount(20)
+                .IterationsPerMeasurement(10)
+                .GC()
+                .Run();
+        }
+
+        /// <summary>One tick of 100 projectiles that have left the shooter, with nothing near them.</summary>
+        [Test, Performance]
+        public void Projectiles_HundredInOpenAir()
+        {
+            world = new TestWorld();
+            var player = world.Spawn(world.CreateTemplate("Player"));
+            world.SyncPhysics();
+            var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 20f, new CountingEmission());
+            TestAssets.Set(gun, "spreadDegrees", 45f);
+            TestAssets.Set(gun, "lifetime", 60f);
+            var volley = TestRecipes.Repeat(100, gun);
+            ProjectilePool.Prewarm(TestRecipes.PrefabOf(gun), 100);
+            var ctx = DeliveryContext.FromUnit(player, null);
+
+            Measure.Method(() => world.Ticks.Step(1f / 60f))
+                .SampleGroup(new SampleGroup("Combat Peformance", SampleUnit.Microsecond))
+                .SetUp(() =>
+                {
+                    volley.Emit(in ctx);
+                    world.Ticks.Run(0.1f);
+                })
+                .CleanUp(ProjectilePool.ReleaseAll)
+                .WarmupCount(3)
+                .MeasurementCount(20)
+                .GC()
+                .Run();
+        }
+
+        /// <summary>One tick of 100 projectiles just launched, still inside the shooter's collider.</summary>
         [Test, Performance]
         public void Projectiles_HundredInFlight()
         {

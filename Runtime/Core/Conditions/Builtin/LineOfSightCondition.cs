@@ -39,7 +39,7 @@ namespace CG.CombatFramework
             float distance = toStart.magnitude - k_Skin;
             if(distance <= 0f) return true;
 
-            var buffer = PhysicsBuffers.Hits;
+            var buffer = PhysicsBuffers.Sight;
             int count = Physics.RaycastNonAlloc(eye, toStart.normalized, buffer, distance, blockedBy, QueryTriggerInteraction.Ignore);
             for(int i = 0; i < count; i++)
             {

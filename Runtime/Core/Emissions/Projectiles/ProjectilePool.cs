@@ -6,8 +6,8 @@ namespace CG.CombatFramework
 {
     public static class ProjectilePool
     {
-        private static readonly Dictionary<Projectile, ObjectPool<Projectile>> pools = new();
-        private static readonly HashSet<Projectile> inFlight = new();
+        private static readonly Dictionary<Projectile, ObjectPool<Projectile>> pools = new(ReferenceComparer<Projectile>.Instance);
+        private static readonly HashSet<Projectile> inFlight = new(ReferenceComparer<Projectile>.Instance);
         private static readonly List<Projectile> buffer = new();
         private static Transform root;
 

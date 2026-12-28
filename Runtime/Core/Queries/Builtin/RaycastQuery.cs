@@ -41,8 +41,11 @@ namespace CG.CombatFramework
                 if(ReferenceEquals(unit, source) || (ignoreDead && !unit.IsAlive)) continue;
                 Vector3 point = hit.distance > 0f ? hit.point : ctx.Origin;
                 var data = new HitData(point, hit.normal, dir, hitbox, hit.distance);
-                var check = ctx.Effect.Retarget(unit, in data);
-                if(!canHit.All(in check)) continue;
+                if(canHit != null && canHit.Length > 0)
+                {
+                    var check = ctx.Effect.Retarget(unit, in data);
+                    if(!canHit.All(in check)) continue;
+                }
                 if(results.Add(unit, in data, hit.distance)) remaining--;
             }
         }

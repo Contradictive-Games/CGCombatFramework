@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+
 ## [v0.3.3] - 2026-12-28
 
 ### Added
@@ -16,6 +17,7 @@
 ### Changed
 - Projectiles with Stop After Last Unit off now stop at walls after their last unit
 - Stat modifiers from status effects use the effect instance as their source
+- Faster projectiles, area hits on crowds, stat recalculation, resource regen and faction checks
 
 ### Fixed
 - Projectiles with radius 0 passing through units that moved onto them

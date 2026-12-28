@@ -4,7 +4,12 @@ namespace CG.CombatFramework
 
     public sealed class StatModifier
     {
-        public float Value { get; internal set; }
+        internal float Current;
+        public float Value
+        {
+            get => Current;
+            internal set => Current = value;
+        }
         public readonly StatModifierType Type;
         public readonly object Source;
 

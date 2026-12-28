@@ -17,7 +17,7 @@ namespace CG.CombatFramework
         public FactionRelation RelationTo(Faction other)
         {
             if(other == null) return FactionRelation.Unknown;
-            if(other == this) return FactionRelation.Friendly;
+            if(ReferenceEquals(other, this)) return FactionRelation.Friendly;
             if(Contains(HostileTo, other) || Contains(other.HostileTo, this)) return FactionRelation.Hostile;
             if(Contains(FriendlyTo, other) || Contains(other.FriendlyTo, this)) return FactionRelation.Friendly;
             return FactionRelation.Neutral;
@@ -28,7 +28,7 @@ namespace CG.CombatFramework
             if(list == null) return false;
             for(int i = 0; i < list.Length; i++)
             {
-                if(list[i] == faction) return true;
+                if(ReferenceEquals(list[i], faction)) return true;
             }
             return false;
         }
@@ -42,7 +42,13 @@ namespace CG.CombatFramework
             var a = self.Root();
             var b = other.Root();
             if(ReferenceEquals(a, b)) return FactionRelation.Friendly;
-            return a.Faction != null ? a.Faction.RelationTo(b.Faction) : FactionRelation.Unknown;
+            return RelationBetweenRoots(a, b);
+        }
+
+        internal static FactionRelation RelationBetweenRoots(IUnit a, IUnit b)
+        {
+            var faction = a.Faction;
+            return faction != null ? faction.RelationTo(b.Faction) : FactionRelation.Unknown;
         }
     }
 }

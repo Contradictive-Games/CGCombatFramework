@@ -19,9 +19,11 @@ namespace CG.CombatFramework
             var source = ctx.SourceUnit;
             var target = ctx.TargetUnit;
             if (source == null || target == null) return unknown;
-            if (ReferenceEquals(source.Root(), target.Root())) return self;
+            var from = source.Root();
+            var to = target.Root();
+            if (ReferenceEquals(from, to)) return self;
 
-            switch (source.RelationTo(target))
+            switch (Factions.RelationBetweenRoots(from, to))
             {
                 case FactionRelation.Hostile: return hostile;
                 case FactionRelation.Neutral: return neutral;

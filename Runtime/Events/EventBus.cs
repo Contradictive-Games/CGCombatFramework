@@ -119,7 +119,7 @@ namespace CG.CombatFramework
             }
         }
 
-        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        [System.Diagnostics.Conditional("UNITY_EDITOR"), System.Diagnostics.Conditional("DEBUG")]
         internal void EndLife(IUnit owner, UnityEngine.Object context)
         {
             string grown = GrowthSinceLastLife();

@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+### Added
+- Can Hit filter on Raycast queries and Projectile emissions, to let shots pass through allies
+- `CombatScheduler.Cancel` and `CancelFrom`, and Cancel If Source Dies on Delayed emissions and Delay payloads
+- Line Of Sight condition
+- `OnFired`, `OnReloaded`, `OnHealed`, `OnResourceDepleted`, `OnEffectApplied`, `OnEffectRemoved` and `OnTagAdded` triggers
+- Equipped Modifiers on firables, active while the firable is in a loadout slot
+- Hud Unit Binder, to drive a screen HUD from the first unit with a tag
+- `IStat.TrySetModifierValue` and `FirableLoadout.Firables`
+
+### Changed
+- Projectiles with Stop After Last Unit off now stop at walls after their last unit
+- Stat modifiers from status effects use the effect instance as their source
+
+### Fixed
+- Projectiles with radius 0 passing through units that moved onto them
+- An exception in one tickable or unit component stopping the others from ticking
+- Health changing wrongly when a max health effect gained or lost a stack
+- Area queries using a random collider of units with several colliders
+- Charge and Full Auto staying active after the owner died
+- Missing killing blow and `FinalBlow` when a health changed handler dealt damage
+- Garbage from Add Ammo, Reduce Cooldown and status effect stack changes
+- `DEVELOPMENT_BUILD` deprecation warning in Unity 6000.7
+
 ## [v0.3.2] - 2026-12-15
 
 ### Fixed

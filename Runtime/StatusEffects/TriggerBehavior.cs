@@ -60,12 +60,15 @@ namespace CG.CombatFramework
             if(Listeners.Remove(effect, out var listener)) effect.Host.Events.Unsubscribe(listener.Handler);
         }
 
+        protected virtual bool CanTriggerItself => true;
+
         protected abstract bool Read(in TEvent evt, StatusEffectInstance effect, out TriggerRead read);
 
         private void Fire(Listener listener, in TEvent evt)
         {
             var effect = listener.Effect;
             if(!effect.IsActive || effect.Version != listener.Version) return;
+            if(listener.Running && !CanTriggerItself) return;
             if(!Read(in evt, effect, out var read) || read.ProcDepth >= maxProcDepth) return;
             if(effect.Elapsed < listener.ReadyAt) return;
 
@@ -79,8 +82,16 @@ namespace CG.CombatFramework
             listener.Count = 0;
 
             listener.ReadyAt = effect.Elapsed + cooldown;
-            GameEvents.Raise(effect.Host, new StatusEffectTriggeredEvent(effect.Host, effect, aimed));
-            Payloads.ApplyAll(payloads, in ctx);
+            listener.Running = true;
+            try
+            {
+                GameEvents.Raise(effect.Host, new StatusEffectTriggeredEvent(effect.Host, effect, aimed));
+                Payloads.ApplyAll(payloads, in ctx);
+            }
+            finally
+            {
+                listener.Running = false;
+            }
         }
 
         private sealed class Listener
@@ -90,6 +101,7 @@ namespace CG.CombatFramework
             public readonly GameEventHandler<TEvent> Handler;
             public float ReadyAt;
             public int Count;
+            public bool Running;
 
             public Listener(TriggerBehavior<TEvent> owner, StatusEffectInstance effect)
             {

@@ -85,7 +85,7 @@ namespace CG.CombatFramework
 
             if(flight.Radius <= 0f) AddOverlaps(from, dir, source);
 
-            for (int i = 0; i < count && impacts.Count < unitsLeft; i++)
+            for (int i = 0; i < count; i++)
             {
                 var hit = buffer[i];
                 Vector3 point = hit.distance > 0f ? hit.point : from;
@@ -96,8 +96,8 @@ namespace CG.CombatFramework
                     stopNormal = hit.normal;
                     break;
                 }
-                if (ReferenceEquals(unit, source) || !unit.IsAlive || !alreadyHit.Add(unit)) continue;
-                impacts.Add(new HitCandidate(unit, new HitData(point, hit.normal, dir, hitbox, travelled + hit.distance), hit.distance));
+                if (impacts.Count >= unitsLeft) continue;
+                AddImpact(unit, source, new HitData(point, hit.normal, dir, hitbox, travelled + hit.distance), hit.distance);
             }
 
             for (int i = 0; i < impacts.Count && IsInAir; i++)

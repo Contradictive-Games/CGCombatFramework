@@ -40,7 +40,7 @@ namespace CG.CombatFramework
         private IEmission[] onHitUnit = System.Array.Empty<IEmission>();
         [SerializeReference, SelectType, Tooltip("Runs where it stops for any reason (like a wall, or end of lifetime)")]
         private IEmission[] onStop = System.Array.Empty<IEmission>();
-        [SerializeField, Tooltip("When pierce runs out on a unit, run OnStop")]
+        [SerializeField, Tooltip("True = stops at last unit it can hit, runs OnStop there \nOff = flies on without hitting more units, unit a wall or end of lifetime")]
         private bool stopAfterLastUnit = true;
 
         public void Emit(in DeliveryContext ctx)

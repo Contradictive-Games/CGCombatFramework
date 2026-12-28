@@ -38,6 +38,7 @@ namespace CG.CombatFramework
             foreach(var firable in equipped.Values)
             {
                 firable.Reset();
+                AddModifiers(firable);
             }
         }
 
@@ -72,6 +73,7 @@ namespace CG.CombatFramework
 
             var firable = new Firable(definition, owner);
             equipped.Add(slot, firable);
+            AddModifiers(firable);
             GameEvents.Raise(owner, new FirableEquippedEvent(owner, slot, firable));
             return firable;
         }
@@ -80,9 +82,29 @@ namespace CG.CombatFramework
         {
             if(slot == null || !equipped.Remove(slot, out var firable)) return;
             firable.Cancel();
+            RemoveModifiers(firable);
             GameEvents.Raise(owner, new FirableUnequippedEvent(owner, slot, firable));
         }
 
+        private void AddModifiers(Firable firable)
+        {
+            var modifiers = firable.Definition.EquippedModifiers.OrEmpty();
+            if(modifiers.Length == 0 || !owner.TryGet<IStatProvider>(out var stats)) return;
+            stats.RemoveAllModifiersFromSource(firable);
+            for(int i = 0; i < modifiers.Length; i++)
+            {
+                var modifier = modifiers[i];
+                if(modifier == null || modifier.TargetStat == null) continue;
+                stats.GetOrCreate(modifier.TargetStat).AddModifier(modifier.Create(firable));
+            }
+        }
+
+        private void RemoveModifiers(Firable firable)
+        {
+            if(firable.Definition.EquippedModifiers.OrEmpty().Length == 0) return;
+            if(owner.TryGet<IStatProvider>(out var stats)) stats.RemoveAllModifiersFromSource(firable);
+        }
+        
         public void UnequipAll()
         {
             slotBuffer.Clear();

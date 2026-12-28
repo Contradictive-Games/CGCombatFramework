@@ -16,5 +16,9 @@ namespace CG.CombatFramework
         [SerializeReference, SelectType] public IFireMode Mode = new SemiAutoFire();
         [SerializeReference, SelectType] public IFireGate[] Gates = System.Array.Empty<IFireGate>();
         [SerializeReference, SelectType] public IEmission[] Emissions = System.Array.Empty<IEmission>();
+
+        [Header("While equipped")]
+        [Tooltip("Stat modifiers unit has while this is in a loadout slot")]
+        public StatModifierDefinition[] EquippedModifiers = System.Array.Empty<StatModifierDefinition>();
     }
 }

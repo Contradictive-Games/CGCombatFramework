@@ -23,7 +23,7 @@ namespace CG.CombatFramework
                 return;
             }
 
-            foreach(var firable in loadout.Equipped.Values)
+            foreach(var firable in loadout.Firables)
             {
                 if(firable.TryGetGate<IReloadable>(out var magainze)) magainze.AddAmmo(amount);
             }

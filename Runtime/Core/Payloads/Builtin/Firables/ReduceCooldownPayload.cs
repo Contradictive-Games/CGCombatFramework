@@ -26,7 +26,7 @@ namespace CG.CombatFramework
                 if(loadout.TryGet(slot, out var firable)) Affect(firable, amount);
                 return;
             }
-            foreach(var firable in loadout.Equipped.Values)
+            foreach(var firable in loadout.Firables)
             {
                 Affect(firable, amount);
             }

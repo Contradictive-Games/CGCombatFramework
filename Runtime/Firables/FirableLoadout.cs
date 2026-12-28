@@ -23,6 +23,7 @@ namespace CG.CombatFramework
         private IUnit owner;
 
         public IReadOnlyDictionary<FirableSlot, Firable> Equipped => equipped;
+        public Dictionary<FirableSlot, Firable>.ValueCollection Firables => equipped.Values;
 
 #region IUnitComponent
         void IUnitComponent.Initialize(IUnit owner) => this.owner = owner;

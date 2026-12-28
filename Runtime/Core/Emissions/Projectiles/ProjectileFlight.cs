@@ -20,10 +20,11 @@ namespace CG.CombatFramework
         public readonly float HomingHeight;
         public readonly int Bounces;
         public readonly float BounceSpeedKept;
+        public readonly ICondition[] CanHit;
 
         public ProjectileFlight(float speed, float lifetime, float radius, LayerMask mask, QueryTriggerInteraction triggers,
             int pierce, IEmission[] onHitUnit, IEmission[] onStop, bool stopAfterLastUnit, float gravity, bool arcToAimPoint,
-            float homingTurnRate, float homingRadius, float homingHeight, int bounces, float bounceSpeedKept)
+            float homingTurnRate, float homingRadius, float homingHeight, int bounces, float bounceSpeedKept, ICondition[] canHit = null)
         {
             Speed = speed;
             Lifetime = lifetime;
@@ -41,6 +42,7 @@ namespace CG.CombatFramework
             HomingHeight = homingHeight;
             Bounces = bounces;
             BounceSpeedKept = bounceSpeedKept;
+            CanHit = canHit;
         }
     }
 }

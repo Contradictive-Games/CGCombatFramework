@@ -18,6 +18,8 @@ namespace CG.CombatFramework
         [SerializeField] private LayerMask mask = ~0;
         [SerializeField] private QueryTriggerInteraction triggers = QueryTriggerInteraction.Collide;
         [SerializeField, Min(0), Tooltip("How many extra units it can pass through after first")] private int pierce = 0;
+        [SerializeReference, SelectType, Tooltip("Units that fail these are passed through \nEmpty = hits everyone \n Source = shooter \nTarget = unit in the way")]
+        private ICondition[] canHit = System.Array.Empty<ICondition>();
 
         [Header("Arc")]
         [SerializeField, Min(0f), Tooltip("Downward pull in m/s^2. 0 = straight line")]
@@ -48,7 +50,7 @@ namespace CG.CombatFramework
             if (prefab == null) return;
 
             var flight = new ProjectileFlight(speed, lifetime, radius, mask, triggers, pierce, onHitUnit, onStop, stopAfterLastUnit,
-                gravity, arcToAimPoint, homingTurnRate, homingRadius, homingHeight, bounces, bounceSpeedKept);
+                gravity, arcToAimPoint, homingTurnRate, homingRadius, homingHeight, bounces, bounceSpeedKept, canHit);
 
             Vector3 dir = AimMath.Spread(ctx.Direction, spreadDegrees, horizontalSpreadOnly, ctx.Effect.Random);
             var shot = new DeliveryContext(in ctx.Effect, ctx.Origin, dir, ctx.AimPoint);

@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 
 namespace CG.CombatFramework
@@ -16,7 +15,8 @@ namespace CG.CombatFramework
         [SerializeField, Tooltip("Pass through any dead units (generally true)")] private bool ignoreDead = true;
         [SerializeField, Range(0f, 45f), Tooltip("Random raycast spread")] private float spreadDegrees;
         [SerializeField, Tooltip("If spread is sideways only")] private bool horizontalSpreadOnly = true;
-
+        [SerializeReference, SelectType, Tooltip("Units that fail any of these will be passed through \nEmpty = hits everyone \nSource = shooter \n Target = unit in the way")]
+        private ICondition[] canHit = System.Array.Empty<ICondition>();
 
         public void Query(in DeliveryContext ctx, HitCollector results)
         {
@@ -40,13 +40,10 @@ namespace CG.CombatFramework
                 }
                 if(ReferenceEquals(unit, source) || (ignoreDead && !unit.IsAlive)) continue;
                 Vector3 point = hit.distance > 0f ? hit.point : ctx.Origin;
-                if(results.Add(
-                    unit,
-                    new HitData(point, hit.normal, dir, hitbox),
-                    hit.distance))
-                {
-                    remaining--;
-                }
+                var data = new HitData(point, hit.normal, dir, hitbox, hit.distance);
+                var check = ctx.Effect.Retarget(unit, in data);
+                if(!canHit.All(in check)) continue;
+                if(results.Add(unit, in data, hit.distance)) remaining--;
             }
         }
 

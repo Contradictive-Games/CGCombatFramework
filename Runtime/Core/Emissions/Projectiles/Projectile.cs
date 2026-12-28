@@ -132,7 +132,10 @@ namespace CG.CombatFramework
 
         private void AddImpact(IUnit unit, IUnit source, in HitData hit, float distance)
         {
-            if(ReferenceEquals(unit, source) || !unit.IsAlive || !alreadyHit.Add(unit)) return;
+            if(ReferenceEquals(unit, source) || !unit.IsAlive || !alreadyHit.Contains(unit)) return;
+            var check = shot.Effect.Retarget(unit, in hit);
+            if(!flight.CanHit.All(in check)) return;
+            alreadyHit.Add(unit);
             impacts.Add(new HitCandidate(unit, in hit, distance));
         }
 

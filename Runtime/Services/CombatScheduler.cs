@@ -13,6 +13,7 @@ namespace CG.CombatFramework
             public DeliveryContext Delivery;
             public IPayload[] Payloads;
             public EffectContext Effect;
+            public bool NeedsSource;
 
             public IUnit Source => Emissions != null ? Delivery.Effect.SourceUnit : Effect.SourceUnit;
         }
@@ -23,37 +24,75 @@ namespace CG.CombatFramework
 
         internal static int Count => pending.Count;
 
-        public static int Schedule(float delay, IEmission[] emissions, in DeliveryContext ctx)
+        public static int Schedule(float delay, IEmission[] emissions, in DeliveryContext ctx, bool cancelIfSourceDies = false)
         {
             if (emissions == null) return 0;
             EnsureTicking();
             int key = ++nextKey;
             float wait = Mathf.Max(0f, delay);
-            pending.Add(new
-                Pending
+            pending.Add(new Pending
             {
                 Key = key,
                 Due = CombatServices.Time + wait,
                 Emissions = emissions,
-                Delivery = ctx
+                Delivery = ctx,
+                NeedsSource = cancelIfSourceDies
             });
             var source = ctx.Effect.SourceUnit;
             GameEvents.Raise(source, new ScheduledEvent(source, key, wait, ctx.Effect.Cause, ctx.Origin, ctx.AimPoint));
             return key;
         }
 
-        public static int Schedule(float delay, IPayload[] payloads, in EffectContext ctx)
+        public static int Schedule(float delay, IPayload[] payloads, in EffectContext ctx, bool cancelIfSourceDies = false)
         {
             if (payloads == null || payloads.Length == 0) return 0;
             EnsureTicking();
             int key = ++nextKey;
             float wait = Mathf.Max(0f, delay);
-            pending.Add(new Pending { Key = key, Due = CombatServices.Time + wait, Payloads = payloads, Effect = ctx });
+            pending.Add(new Pending
+            {
+                Key = key,
+                Due = CombatServices.Time + wait,
+                Payloads = payloads,
+                Effect = ctx,
+                NeedsSource = cancelIfSourceDies
+            });
             var source = ctx.SourceUnit;
             GameEvents.Raise(source, new ScheduledEvent(source, key, wait, ctx.Cause, ctx.Hit.Point, ctx.Hit.Point));
             return key;
         }
 
+        public static bool Cancel(int key)
+        {
+            for(int i = 0; i < pending.Count; i++)
+            {
+                if(pending[i].Key != key) continue;
+                CancelAt(i, ScheduleCancelReason.Cancelled);
+                return true;
+            }
+            return false;
+        }
+
+        public static int CancelFrom(IUnit source)
+        {
+            if(source == null) return 0;
+            int cancelled = 0;
+            for(int i = pending.Count - 1; i >= 0; i--)
+            {
+                if(i >= pending.Count || !ReferenceEquals(pending[i].Source, source)) continue;
+                CancelAt(i, ScheduleCancelReason.Cancelled);
+                cancelled++;
+            }
+            return cancelled;
+        }
+
+        private static void CancelAt(int index, ScheduleCancelReason reason)
+        {
+            var removed = pending[index];
+            pending.RemoveAt(index);
+            var source = removed.Source;
+            GameEvents.Raise(source, new ScheduleCancelledEvent(source, removed.Key, reason));
+        }
 
         public static void Clear()
         {
@@ -75,7 +114,12 @@ namespace CG.CombatFramework
             float now = CombatServices.Time;
             for (int i = 0; i < pending.Count;)
             {
-                if (pending[i].Due > now)
+                if (pending[i].NeedsSource && !(pending[i].Source?.IsAlive ?? false))
+                {
+                    CancelAt(i, ScheduleCancelReason.SourceDied);
+                    continue;
+                }
+                if(pending[i].Due > now)
                 {
                     i++;
                     continue;

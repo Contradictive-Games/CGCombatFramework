@@ -2,7 +2,7 @@ using Vector3 = UnityEngine.Vector3;
 
 namespace CG.CombatFramework
 {
-    public enum ScheduleCancelReason { Cleared }
+    public enum ScheduleCancelReason { Cleared, Cancelled, SourceDied }
 
     public readonly struct ScheduledEvent : ICombatEvent
     {

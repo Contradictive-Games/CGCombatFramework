@@ -46,6 +46,12 @@ namespace CG.CombatFramework
             public void Tick(IFireControl control, float deltaTime)
             {
                 if(!charging) return;
+                if (!control.Owner.IsAlive)
+                {
+                    EndReason = FiringEndReason.Interrupted;
+                    charging = false;
+                    return;
+                }
                 elapsed += deltaTime;
                 if(settings.fireWhenFull && elapsed >= settings.maxChargeTime) Fire(control);
             }

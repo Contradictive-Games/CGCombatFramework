@@ -30,7 +30,13 @@ namespace CG.CombatFramework
 
             public void Tick(IFireControl control, float deltaTime)
             {
-                if(held) control.TryFire(1f, true);
+                if(!held) return;
+                if (!control.Owner.IsAlive)
+                {
+                    Stop(FiringEndReason.Interrupted);
+                    return;
+                }
+                control.TryFire(1f, true);
             }
         }
     }

@@ -11,6 +11,6 @@ namespace CG.CombatFramework
         [SerializeField, Tooltip("The absolute maximum this damage can do")] 
         private float maximum = 9999f;
 
-        public float Apply(float value, in EffectContext ctx) => Mathf.Clamp(value, minimum, maximum);
+        public float Apply(float value, in ActionContext ctx) => Mathf.Clamp(value, minimum, maximum);
     }
 }

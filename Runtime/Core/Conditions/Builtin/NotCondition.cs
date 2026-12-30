@@ -8,6 +8,6 @@ namespace CG.CombatFramework
     {
         [SerializeReference, SelectType] private ICondition condition;
 
-        public bool Evaluate(in EffectContext ctx) => condition == null || !condition.Evaluate(in ctx);
+        public bool Evaluate(in ActionContext ctx) => condition == null || !condition.Evaluate(in ctx);
     }
 }

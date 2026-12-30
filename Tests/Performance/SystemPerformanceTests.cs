@@ -80,7 +80,7 @@ namespace CG.CombatFramework.Tests
         {
             var speed = assets.Stat("MoveSpeed", 5f);
             var stunned = assets.Tag("State.Stunned");
-            var burn = assets.Effect("Burn", duration: 0f, tickInterval: 0.5f, behaviors: TestRecipes.OnTick(new CountingPayload()));
+            var burn = assets.Effect("Burn", duration: 0f, tickInterval: 0.5f, behaviors: TestRecipes.OnTick(new CountingAction()));
             var slow = assets.Effect("Slow", duration: 0f, behaviors: TestRecipes.Modifier(speed, -0.3f, StatModifierType.PercentAdd));
             var stun = assets.Effect("Stun", duration: 0f);
             stun.GrantedTags = new[] { stunned };
@@ -108,21 +108,21 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test, Performance]
-        public void Firables_TickAndFireAThousand()
+        public void Abilities_TickAndFireAThousand()
         {
-            var definition = assets.Make<FirableDefinition>();
+            var definition = assets.Make<AbilityDefinition>();
             definition.Gates = new IFireGate[]{ TestRecipes.Cooldown(0.1f) };
-            definition.Emissions = new IEmission[] { new CountingEmission() };
+            definition.Deliveries = new IDelivery[] { new CountingDelivery() };
             var owner = Unit("Owner");
-            var firables = new List<Firable>(1000);
-            for (int i = 0; i < 1000; i++) firables.Add(new Firable(definition, owner));
+            var abilities = new List<Ability>(1000);
+            for (int i = 0; i < 1000; i++) abilities.Add(new Ability(definition, owner));
 
             Measure.Method(() =>
                 {
-                    for (int i = 0; i < firables.Count; i++)
+                    for (int i = 0; i < abilities.Count; i++)
                     {
-                        firables[i].Tick(1f / 60f);
-                        firables[i].Press();
+                        abilities[i].Tick(1f / 60f);
+                        abilities[i].Press();
                     }
                 })
                 .SampleGroup(new SampleGroup("System Performance", SampleUnit.Microsecond))

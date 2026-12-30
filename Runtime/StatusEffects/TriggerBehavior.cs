@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace CG.CombatFramework
 {
@@ -41,8 +42,8 @@ namespace CG.CombatFramework
         private ICondition[] conditions = System.Array.Empty<ICondition>();
 
         [Header("Then")]
-        [SerializeReference, SelectType]
-        private IPayload[] payloads = System.Array.Empty<IPayload>();
+        [FormerlySerializedAs("payloads"), SerializeReference, SelectType]
+        private IAction[] actions = System.Array.Empty<IAction>();
 
         private Dictionary<StatusEffectInstance, Listener> listeners;
         private Dictionary<StatusEffectInstance, Listener> Listeners => listeners ??= new();
@@ -75,7 +76,7 @@ namespace CG.CombatFramework
             var source = credit == TriggerCredit.Host ? effect.Host : effect.SourceUnit;
             if(source == null) return;
             var aimed = target == TriggerTarget.Host ? effect.Host : read.Other;
-            var ctx = new EffectContext(source, effect.Definition, aimed, in read.Hit,
+            var ctx = new ActionContext(source, effect.Definition, aimed, in read.Hit,
                 effect.Power, effect.Stacks, read.ProcDepth + 1, null, read.Amount);
             if(!conditions.All(in ctx)) return;
             if(++listener.Count < everyNth) return;
@@ -86,7 +87,7 @@ namespace CG.CombatFramework
             try
             {
                 GameEvents.Raise(effect.Host, new StatusEffectTriggeredEvent(effect.Host, effect, aimed));
-                Payloads.ApplyAll(payloads, in ctx);
+                Actions.ApplyAll(actions, in ctx);
             }
             finally
             {

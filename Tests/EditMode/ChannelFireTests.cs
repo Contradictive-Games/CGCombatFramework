@@ -8,7 +8,7 @@ namespace CG.CombatFramework.Tests
     {
         private TestAssets assets;
         private FakeUnit owner;
-        private CountingEmission pulses;
+        private CountingDelivery pulses;
         private readonly List<FiringPhaseChangedEvent> events = new();
 
         [SetUp]
@@ -16,7 +16,7 @@ namespace CG.CombatFramework.Tests
         {
             assets = new TestAssets();
             owner = new FakeUnit("Owner");
-            pulses = new CountingEmission();
+            pulses = new CountingDelivery();
             events.Clear();
             owner.Events.Subscribe<FiringPhaseChangedEvent>(Record);
         }
@@ -31,28 +31,28 @@ namespace CG.CombatFramework.Tests
         private void Record(in FiringPhaseChangedEvent evt) => events.Add(evt);
         private FiringPhaseChangedEvent LastEvent => events[events.Count - 1];
 
-        private Firable Make(ChannelFire channel, IFireGate[] gates)
+        private Ability Make(ChannelFire channel, IFireGate[] gates)
         {
-            var definition = assets.Make<FirableDefinition>();
+            var definition = assets.Make<AbilityDefinition>();
             definition.Mode = channel;
             definition.Gates = gates;
-            definition.Emissions = new IEmission[] { pulses };
-            return new Firable(definition, owner);
+            definition.Deliveries = new IDelivery[] { pulses };
+            return new Ability(definition, owner);
         }
 
-        private static void Tick(Firable firable, int times, float deltaTime = 0.25f)
+        private static void Tick(Ability ability, int times, float deltaTime = 0.25f)
         {
-            for (int i = 0; i < times; i++) firable.Tick(deltaTime);
+            for (int i = 0; i < times; i++) ability.Tick(deltaTime);
         }
 
         [Test]
         public void PulsesOnStart_ThenEveryInterval()
         {
-            var firable = Make(TestRecipes.Channel(), default);
-            firable.Press();
-            Tick(firable, 4);
+            var ability = Make(TestRecipes.Channel(), default);
+            ability.Press();
+            Tick(ability, 4);
             Assert.AreEqual(5, pulses.Count);
-            Assert.AreEqual(FiringPhase.Channeling, firable.Phase);
+            Assert.AreEqual(FiringPhase.Channeling, ability.Phase);
             Assert.AreEqual(1, events.Count);
             Assert.AreEqual(FiringPhase.Idle, events[0].Previous);
             Assert.AreEqual(FiringPhase.Channeling, events[0].Current);
@@ -62,33 +62,33 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void Release_EndsTheChannel()
         {
-            var firable = Make(TestRecipes.Channel(), default);
-            firable.Press();
-            Tick(firable, 1);
-            firable.Release();
-            Tick(firable, 4);
+            var ability = Make(TestRecipes.Channel(), default);
+            ability.Press();
+            Tick(ability, 1);
+            ability.Release();
+            Tick(ability, 4);
             Assert.AreEqual(2, pulses.Count);
-            Assert.AreEqual(FiringPhase.Idle, firable.Phase);
+            Assert.AreEqual(FiringPhase.Idle, ability.Phase);
             Assert.AreEqual(FiringEndReason.Released, LastEvent.EndReason);
         }
 
         [Test]
         public void Completes_AtMaxDuration()
         {
-            var firable = Make(TestRecipes.Channel(maxDuration: 1f), default);
-            firable.Press();
-            Tick(firable, 4);
+            var ability = Make(TestRecipes.Channel(maxDuration: 1f), default);
+            ability.Press();
+            Tick(ability, 4);
             Assert.AreEqual(5, pulses.Count, "the pulse on the final update still runs");
             Assert.AreEqual(FiringEndReason.Completed, LastEvent.EndReason);
-            Assert.AreEqual(FiringPhase.Idle, firable.Phase);
+            Assert.AreEqual(FiringPhase.Idle, ability.Phase);
         }
 
         [Test]
         public void EveryPulse_EndsWhenItCantPay()
         {
-            var firable = Make(TestRecipes.Channel(commit: ChannelCommit.EveryPulse), new[] { TestRecipes.Ammo(3) });
-            firable.Press();
-            Tick(firable, 5);
+            var ability = Make(TestRecipes.Channel(commit: ChannelCommit.EveryPulse), new[] { TestRecipes.Ammo(3) });
+            ability.Press();
+            Tick(ability, 5);
             Assert.AreEqual(3, pulses.Count);
             Assert.AreEqual(FiringEndReason.Interrupted, LastEvent.EndReason);
         }
@@ -96,21 +96,21 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void OnEnd_StartsTheCooldownWhenTheChannelEnds()
         {
-            var firable = Make(TestRecipes.Channel(commit: ChannelCommit.OnEnd), new[] { TestRecipes.Cooldown(5f) });
-            firable.Press();
-            Tick(firable, 2);
-            Assert.AreEqual(0f, firable.Gates[0].Fill01, "nothing is paid while channeling");
-            firable.Release();
-            Assert.AreEqual(1f, firable.Gates[0].Fill01);
+            var ability = Make(TestRecipes.Channel(commit: ChannelCommit.OnEnd), new[] { TestRecipes.Cooldown(5f) });
+            ability.Press();
+            Tick(ability, 2);
+            Assert.AreEqual(0f, ability.Gates[0].Fill01, "nothing is paid while channeling");
+            ability.Release();
+            Assert.AreEqual(1f, ability.Gates[0].Fill01);
         }
 
         [Test]
         public void Cancel_NeverPaysOnEnd()
         {
-            var firable = Make(TestRecipes.Channel(commit: ChannelCommit.OnEnd), new[] { TestRecipes.Cooldown(5f) });
-            firable.Press();
-            firable.Cancel();
-            Assert.AreEqual(0f, firable.Gates[0].Fill01);
+            var ability = Make(TestRecipes.Channel(commit: ChannelCommit.OnEnd), new[] { TestRecipes.Cooldown(5f) });
+            ability.Press();
+            ability.Cancel();
+            Assert.AreEqual(0f, ability.Gates[0].Fill01);
             Assert.AreEqual(FiringEndReason.Cancelled, LastEvent.EndReason);
         }
 
@@ -121,10 +121,10 @@ namespace CG.CombatFramework.Tests
             var not = TestRecipes.Not(
                 TestRecipes.HasTag(stunned, Subject.Source
                 ));
-            var firable = Make(TestRecipes.Channel(keepChannelingWhile: new[] { not }), default);
-            firable.Press();
+            var ability = Make(TestRecipes.Channel(keepChannelingWhile: new[] { not }), default);
+            ability.Press();
             owner.Tags.Add(stunned);
-            Tick(firable, 1);
+            Tick(ability, 1);
             Assert.AreEqual(1, pulses.Count);
             Assert.AreEqual(FiringEndReason.Interrupted, LastEvent.EndReason);
         }
@@ -134,10 +134,10 @@ namespace CG.CombatFramework.Tests
         {
             var channel = TestRecipes.Channel();
             TestAssets.Set(channel, "powerOverTime", AnimationCurve.Linear(0f, 1f, 1f, 2f));
-            var firable = Make(channel, default);
-            firable.Press();
+            var ability = Make(channel, default);
+            ability.Press();
             Assert.AreEqual(1f, pulses.LastPower, 0.001f);
-            Tick(firable, 4);
+            Tick(ability, 4);
             Assert.AreEqual(2f, pulses.LastPower, 0.001f);
         }
     }

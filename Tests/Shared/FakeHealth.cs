@@ -36,7 +36,7 @@ namespace CG.CombatFramework.Tests
             return result;
         }
 
-        public HealResult ApplyHeal(float amount, in EffectContext ctx)
+        public HealResult ApplyHeal(float amount, in ActionContext ctx)
         {
             if (IsDead) return HealResult.Ignored();
             Current += amount;
@@ -47,7 +47,7 @@ namespace CG.CombatFramework.Tests
             return result;
         }
 
-        public void Kill(in EffectContext ctx)
+        public void Kill(in ActionContext ctx)
         {
             if (IsDead) return;
             IsDead = true;
@@ -64,7 +64,7 @@ namespace CG.CombatFramework.Tests
             if (info.Killer != null && !ReferenceEquals(info.Killer, Owner)) GameEvents.Raise(info.Killer, new KilledUnitEvent(in info));
         }
 
-        public void Revive(float normalized = 1f, in EffectContext ctx = default)
+        public void Revive(float normalized = 1f, in ActionContext ctx = default)
         {
             if (!IsDead) return;
             IsDead = false;

@@ -143,8 +143,8 @@ namespace CG.CombatFramework.Editor
             var health = (HealthComponent)target;
             var unit = Owner.GetComponent<Unit>();
             root.Add(Row(
-                Small("Kill", () => health.Kill(new EffectContext(null, null, unit))),
-                Small("Heal Full", () => health.ApplyHeal(health.Resource != null ? health.Resource.Max : 0f, new EffectContext(null, null, unit))),
+                Small("Kill", () => health.Kill(new ActionContext(null, null, unit))),
+                Small("Heal Full", () => health.ApplyHeal(health.Resource != null ? health.Resource.Max : 0f, new ActionContext(null, null, unit))),
                 Small("Revive", () => health.Revive())));
             Refresh();
         }
@@ -204,14 +204,14 @@ namespace CG.CombatFramework.Editor
         }
     }
 
-    [CustomEditor(typeof(FirableLoadout)), CanEditMultipleObjects]
-    public sealed class FirableLoadoutEditor : CombatInspector
+    [CustomEditor(typeof(AbilityLoadout)), CanEditMultipleObjects]
+    public sealed class AbilityLoadoutEditor : CombatInspector
     {
-        private readonly List<(Label value, Firable firable)> rows = new();
+        private readonly List<(Label value, Ability ability)> rows = new();
 
         protected override void Extras(VisualElement root)
         {
-            var entries = (FirableDamage.Read<FirableLoadout.SlotEntry[]>(target, "startingLoadout") ?? Array.Empty<FirableLoadout.SlotEntry>()).Where(e => e.Firable != null).ToList();
+            var entries = (AbilityDamage.Read<AbilityLoadout.SlotEntry[]>(target, "startingLoadout") ?? Array.Empty<AbilityLoadout.SlotEntry>()).Where(e => e.Ability != null).ToList();
             var syncs = new List<Action>();
             var unit = ((Component)target).GetComponent<Unit>();
             bool ranges = !IsAsset && unit != null;
@@ -221,7 +221,7 @@ namespace CG.CombatFramework.Editor
                 header.AddToClassList("cg-inspector__row");
                 var status = CombatEditorStyles.Text(null, "cg-inspector__row-name");
                 header.Add(status);
-                var showAll = Small("Show All", () => RangeGizmos.ShowAll(unit), "Unhide every firable on this unit and clear Solo");
+                var showAll = Small("Show All", () => RangeGizmos.ShowAll(unit), "Unhide every ability on this unit and clear Solo");
                 header.Add(showAll);
                 var power = Small(null, () =>
                 {
@@ -241,39 +241,39 @@ namespace CG.CombatFramework.Editor
 
             foreach(var entry in entries)
             {
-                var firable = entry.Firable;
+                var ability = entry.Ability;
                 var line = new VisualElement();
                 line.AddToClassList("cg-inspector__row");
-                string mode = BlockTypes.DisplayName((firable.Mode ?? new SemiAutoFire()).GetType());
-                line.Add(CombatEditorStyles.Text($"{(entry.Slot != null ? StudioKinds.NameOf(entry.Slot) + ": " : string.Empty)}{StudioKinds.NameOf(firable)} · {mode}", "cg-inspector__row-name"));
-                line.Add(Small("Studio", () => CombatStudioWindow.Open(firable)));
-                line.Add(Small("Lab", () => FirableLabWindow.Open(firable)));
+                string mode = BlockTypes.DisplayName((ability.Mode ?? new SemiAutoFire()).GetType());
+                line.Add(CombatEditorStyles.Text($"{(entry.Slot != null ? StudioKinds.NameOf(entry.Slot) + ": " : string.Empty)}{StudioKinds.NameOf(ability)} · {mode}", "cg-inspector__row-name"));
+                line.Add(Small("Studio", () => CombatStudioWindow.Open(ability)));
+                line.Add(Small("Lab", () => AbilityLabWindow.Open(ability)));
                 if(ranges)
                 {
                     var range = Small(null, () =>
                     {
-                        if(RangeGizmos.IsShown(unit, firable)) RangeGizmos.Hide(unit, firable);
+                        if(RangeGizmos.IsShown(unit, ability)) RangeGizmos.Hide(unit, ability);
                         else
                         {
                             SelectOwner();
-                            RangeGizmos.Reveal(unit, firable);
+                            RangeGizmos.Reveal(unit, ability);
                         }
                     });
                     line.Add(range);
                     var solo = Small("Solo", () =>
                     {
                         SelectOwner();
-                        RangeGizmos.ToggleSolo(unit, firable);
+                        RangeGizmos.ToggleSolo(unit, ability);
                     });
                     line.Add(solo);
                     syncs.Add(() =>
                     {
-                        bool shown = RangeGizmos.IsShown(unit, firable);
+                        bool shown = RangeGizmos.IsShown(unit, ability);
                         range.text = shown ? "Hide" : "Show";
-                        range.tooltip = shown ? "Stop drawing this firable's range in the Scene view" : "Draw this firable's range in the Scene view";
-                        bool soloed = RangeGizmos.On && RangeGizmos.IsSolo(unit, firable);
+                        range.tooltip = shown ? "Stop drawing this ability's range in the Scene view" : "Draw this ability's range in the Scene view";
+                        bool soloed = RangeGizmos.On && RangeGizmos.IsSolo(unit, ability);
                         solo.EnableInClassList("cg-card__button--on", soloed);
-                        solo.tooltip = soloed ? "Show the rest of the loadout again" : "Draw only this firable's range for this unit";
+                        solo.tooltip = soloed ? "Show the rest of the loadout again" : "Draw only this ability's range for this unit";
                     });
                 }
                 root.Add(line);
@@ -289,7 +289,7 @@ namespace CG.CombatFramework.Editor
 
         protected override void Live(VisualElement root)
         {
-            foreach(var pair in ((FirableLoadout)target).Equipped)
+            foreach(var pair in ((AbilityLoadout)target).Equipped)
             {
                 var row = new VisualElement();
                 row.AddToClassList("cg-inspector__row");
@@ -305,9 +305,9 @@ namespace CG.CombatFramework.Editor
 
         protected override void Refresh()
         {
-            foreach(var (value, firable) in rows)
+            foreach(var (value, ability) in rows)
             {
-                value.text = CombatMonitorWindow.FirableState(firable);
+                value.text = CombatMonitorWindow.AbilityState(ability);
             }
         }
     }
@@ -349,7 +349,7 @@ namespace CG.CombatFramework.Editor
             root.Add(CombatEditorStyles.Text(owner != null ? $"Belongs to {owner.DisplayName}{(hitbox.Owner == null ? " (found from the parent when it wakes up)" : string.Empty)}" : "No Unit in the parents, so hits here won't find a unit", "cg-note"));
             root.Add(CombatEditorStyles.Text($"Hits here deal ×{hitbox.DamageMultiplier:0.##} with a Hitbox Multiplier step", "cg-note"));
             if(hitbox.TryGetComponent<Collider>(out _)) return;
-            var box = new HelpBox("No collider on this object, so queries can't hit it", HelpBoxMessageType.Warning);
+            var box = new HelpBox("No collider on this object, so targeting can't find it", HelpBoxMessageType.Warning);
             box.Add(Small("Add Sphere Collider", () => Undo.AddComponent<SphereCollider>(hitbox.gameObject)));
             root.Add(box);
         }

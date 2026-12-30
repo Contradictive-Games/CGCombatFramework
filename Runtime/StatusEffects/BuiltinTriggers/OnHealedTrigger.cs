@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CG.CombatFramework
 {
     [System.Serializable, TypeMenu("Triggers/On Healed")]
-    [BlockInfo("Runs payload when host is healed. Other = healer. Amount = health restored.", Example = "Overflowing, Being healed also restores 5 mana")]
+    [BlockInfo("Runs action when host is healed. Other = healer. Amount = health restored.", Example = "Overflowing, Being healed also restores 5 mana")]
     public sealed class OnHealedTrigger : TriggerBehavior<HealReceivedEvent>
     {
         [SerializeField, Min(0f), Tooltip("The minimum heal amount required to pass")]

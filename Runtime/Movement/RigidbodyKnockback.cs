@@ -14,13 +14,13 @@ namespace CG.CombatFramework
 
         private void Awake() => body = GetComponent<Rigidbody>();
 
-        public void ApplyKnockback(Vector3 impulse, in EffectContext ctx)
+        public void ApplyKnockback(Vector3 impulse, in ActionContext ctx)
         {
             if(body == null || body.isKinematic) return;
             body.AddForce(impulse, useMass ? ForceMode.Impulse : ForceMode.VelocityChange);
         }
 
-        public void Teleport(Vector3 position, in EffectContext ctx)
+        public void Teleport(Vector3 position, in ActionContext ctx)
         {
             if(body != null)
             {

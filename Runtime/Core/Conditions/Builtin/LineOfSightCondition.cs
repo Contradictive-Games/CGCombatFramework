@@ -3,25 +3,25 @@ using UnityEngine;
 namespace CG.CombatFramework
 {
     [System.Serializable, TypeMenu("Line of Sight")]
-    [BlockInfo("Passes when no wall stands between unit or query's oriign and attacker", Example = "Grenade: a delivery filter measured from Query Origin, walls give cover from grenade")]
+    [BlockInfo("Passes when no wall stands between the unit and the attacker or the targeting origin", Example = "Grenade: a Hit filter measured from Targeting Origin, so walls give cover")]
     public sealed class LineOfSightCondition : ICondition
     {
         private const float k_Skin = 0.05f;
 
-        [SerializeField, Tooltip("Attacker: from source unit \nQuery Origin: from where query started")]
-        private FallOffFrom from = FallOffFrom.QueryOrigin;
+        [SerializeField, Tooltip("Attacker: from source unit \nTargeting Origin: from where targeting started")]
+        private FallOffFrom from = FallOffFrom.TargetingOrigin;
         [SerializeField, Tooltip("Layers that block sight")]
         private LayerMask blockedBy = ~0;
         [SerializeField, Min(0f), Tooltip("Raises both ends of line, prevents floor and low steps blocking it")]
         private float height = 0.5f;
 
-        public bool Evaluate(in EffectContext ctx)
+        public bool Evaluate(in ActionContext ctx)
         {
             var target = ctx.TargetUnit;
             if(target == null) return false;
 
             Vector3 start;
-            if(from == FallOffFrom.QueryOrigin)
+            if(from == FallOffFrom.TargetingOrigin)
             {
                 if(ctx.Hit.Distance <= 0f) return true;
                 start = ctx.Hit.Point - ctx.Hit.Direction * ctx.Hit.Distance;

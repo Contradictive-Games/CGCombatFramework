@@ -5,9 +5,9 @@ namespace CG.CombatFramework
         public readonly float Healed;
         public readonly float Overheal;
         public readonly bool IsCrit;
-        public readonly EffectContext Context;
+        public readonly ActionContext Context;
 
-        public HealResult(float healed, float overheal, bool isCrit, in EffectContext ctx)
+        public HealResult(float healed, float overheal, bool isCrit, in ActionContext ctx)
         {
             Healed = healed;
             Overheal = overheal;

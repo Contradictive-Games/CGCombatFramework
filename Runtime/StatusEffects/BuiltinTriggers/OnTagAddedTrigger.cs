@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CG.CombatFramework
 {
     [System.Serializable, TypeMenu("Triggers/On Tag Added")]
-    [BlockInfo("Runs payload when host gains a tag or one of its child tags. Other = host.", Example = "Unstoppable, when Stunned, dispel 1 debuff")]
+    [BlockInfo("Runs action when host gains a tag or one of its child tags. Other = host.", Example = "Unstoppable, when Stunned, dispel 1 debuff")]
     public sealed class OnTagAddedTrigger : TriggerBehavior<TagAddedEvent>
     {
         [SerializeField, Tooltip("Empty = any tag")] private CombatTag tag;

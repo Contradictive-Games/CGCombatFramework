@@ -90,7 +90,7 @@ namespace CG.CombatFramework.Editor
             {
                 foreach(var spec in b.Loadout.Where(l => l.IsNew))
                 {
-                    if(seen.Add("slot:" + DefinitionAssets.Key(spec.SlotName))) files.Add(new PlannedFile("Firable Slot", spec.SlotName, $"{types}/{DefinitionAssets.Safe(spec.SlotName)}.asset", BuiltInStyles.Of(typeof(FirableSlot)), true));
+                    if(seen.Add("slot:" + DefinitionAssets.Key(spec.SlotName))) files.Add(new PlannedFile("Ability Slot", spec.SlotName, $"{types}/{DefinitionAssets.Safe(spec.SlotName)}.asset", BuiltInStyles.Of(typeof(AbilitySlot)), true));
                 }
             }
             return files;
@@ -116,8 +116,8 @@ namespace CG.CombatFramework.Editor
         public static List<string> Warnings(UnitBlueprint b)
         {
             var warnings = new List<string>();
-            if(!b.Collider && b.Body != BodyShape.Model && b.Hitboxes.Count == 0) warnings.Add("Without a collider or hitboxes, queries and projectiles can't hit this unit");
-            if(b.Collider && b.Hitboxes.Count > 0 && b.Body != BodyShape.None) warnings.Add("Hitboxes sit inside the body collider. Put the body collider on a layer your queries skip so the hitboxes get hit");
+            if(!b.Collider && b.Body != BodyShape.Model && b.Hitboxes.Count == 0) warnings.Add("Without a collider or hitboxes, targeting and projectiles can't hit this unit");
+            if(b.Collider && b.Hitboxes.Count > 0 && b.Body != BodyShape.None) warnings.Add("Hitboxes sit inside the body collider. Put the body collider on a layer your targeting skips so the hitboxes get hit");
             if(b.Has(UnitPart.Health) && b.Pipeline == PipelineMode.None) warnings.Add("No damage pipeline, so damage is applied as-is");
             if(b.Stats.Any(s => s.Type == null && string.IsNullOrWhiteSpace(s.Name))) warnings.Add("A stat row has no type or name and will be skipped");
             if(b.Has(UnitPart.Loadout) && b.Loadout.Any(l => l.Slot == null && string.IsNullOrWhiteSpace(l.SlotName))) warnings.Add("A loadout row has no slot and will be skipped");
@@ -194,7 +194,7 @@ namespace CG.CombatFramework.Editor
                     });
                 }
                 if(b.Has(UnitPart.StatusEffects)) Configure(root.AddComponent<StatusEffectsComponent>(), s => Fill(s.FindProperty("innateEffects"), b.InnateEffects));
-                if(b.Has(UnitPart.Loadout)) Configure(root.AddComponent<FirableLoadout>(), s => FillLoadout(s.FindProperty("startingLoadout"), b, types, made));
+                if(b.Has(UnitPart.Loadout)) Configure(root.AddComponent<AbilityLoadout>(), s => FillLoadout(s.FindProperty("startingLoadout"), b, types, made));
                 if(b.Has(UnitPart.ViewBinder)) root.AddComponent<UnitViewBinder>();
                 if(b.Has(UnitPart.Knockback))
                 {
@@ -384,28 +384,28 @@ namespace CG.CombatFramework.Editor
 
         private static void FillLoadout(SerializedProperty array, UnitBlueprint b, string types, Dictionary<string, GameDefinition> made)
         {
-            var entries = new List<(FirableSlot slot, FirableDefinition firable)>();
+            var entries = new List<(AbilitySlot slot, AbilityDefinition ability)>();
             foreach(var spec in b.Loadout)
             {
                 var slot = spec.Slot;
                 if(slot == null && !string.IsNullOrWhiteSpace(spec.SlotName))
                 {
                     string key = "slot:" + DefinitionAssets.Key(spec.SlotName);
-                    if(made.TryGetValue(key, out var cached)) slot = (FirableSlot)cached;
+                    if(made.TryGetValue(key, out var cached)) slot = (AbilitySlot)cached;
                     else
                     {
-                        slot = DefinitionAssets.Find<FirableSlot>(spec.SlotName) ?? DefinitionAssets.Create<FirableSlot>(types, spec.SlotName);
+                        slot = DefinitionAssets.Find<AbilitySlot>(spec.SlotName) ?? DefinitionAssets.Create<AbilitySlot>(types, spec.SlotName);
                         made[key] = slot;
                     }
                 }
-                if(slot != null) entries.Add((slot, spec.Firable));
+                if(slot != null) entries.Add((slot, spec.Ability));
             }
             array.arraySize = entries.Count;
             for(int i = 0; i < entries.Count; i++)
             {
                 var element = array.GetArrayElementAtIndex(i);
                 element.FindPropertyRelative("Slot").objectReferenceValue = entries[i].slot;
-                element.FindPropertyRelative("Firable").objectReferenceValue = entries[i].firable;
+                element.FindPropertyRelative("Ability").objectReferenceValue = entries[i].ability;
             }
         }
 

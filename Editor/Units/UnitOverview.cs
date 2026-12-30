@@ -208,8 +208,8 @@ namespace CG.CombatFramework.Editor
             }
             var effects = prefab.GetComponent<StatusEffectsComponent>();
             if(StudioPrefs.Get(k_Effects, true) && effects != null) plan.Add(new("effects", null, () => ComponentCard("Status Effects", BuiltInStyles.Of(typeof(StatusEffectsComponent)), "effects", UnitParts.Of(UnitPart.StatusEffects), effects, "innateEffects")));
-            var loadout = prefab.GetComponent<FirableLoadout>();
-            if(StudioPrefs.Get(k_Loadout, true) && loadout != null) plan.Add(new("loadout", null, () => ComponentCard("Loadout", BuiltInStyles.Of(typeof(FirableLoadout)), "loadout", UnitParts.Of(UnitPart.Loadout), loadout, "startingLoadout")));
+            var loadout = prefab.GetComponent<AbilityLoadout>();
+            if(StudioPrefs.Get(k_Loadout, true) && loadout != null) plan.Add(new("loadout", null, () => ComponentCard("Loadout", BuiltInStyles.Of(typeof(AbilityLoadout)), "loadout", UnitParts.Of(UnitPart.Loadout), loadout, "startingLoadout")));
 
             if(StudioPrefs.Get(k_PartFields, true))
             {

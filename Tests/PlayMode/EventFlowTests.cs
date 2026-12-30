@@ -33,7 +33,7 @@ namespace CG.CombatFramework.Tests
 
         private static DamageRequest Hit(IUnit source, IUnit target, float amount)
         {
-            var ctx = new EffectContext(source, null, target);
+            var ctx = new ActionContext(source, null, target);
             return new DamageRequest(amount, null, in ctx, DamageFlags.None);
         }
 
@@ -151,7 +151,7 @@ namespace CG.CombatFramework.Tests
             var revived = Record<RevivedEvent>(unit.Events);
             health.Kill(default);
 
-            health.Revive(0.5f, new EffectContext(healer, null, unit));
+            health.Revive(0.5f, new ActionContext(healer, null, unit));
 
             Assert.AreEqual(1, revived.Count);
             Assert.AreSame(unit, revived[0].Unit);
@@ -160,14 +160,14 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test]
-        public void RevivePayload_PassesItsSource()
+        public void ReviveAction_PassesItsSource()
         {
             var healer = world.Spawn(world.CreateTemplate("Healer"));
             var unit = world.Spawn(world.CreateTemplate("Fallen"));
             var revived = Record<RevivedEvent>(unit.Events);
             Get<IHealth>(unit).Kill(default);
 
-            new RevivePayload().Apply(new EffectContext(healer, null, unit));
+            new ReviveAction().Apply(new ActionContext(healer, null, unit));
 
             Assert.AreSame(healer, revived[0].Source);
         }
@@ -211,14 +211,14 @@ namespace CG.CombatFramework.Tests
             world.SyncPhysics();
             var launched = Record<ProjectileLaunchedEvent>(player.Events);
             var stopped = Record<ProjectileStoppedEvent>(player.Events);
-            var firable = world.Assets.Make<FirableDefinition>();
+            var ability = world.Assets.Make<AbilityDefinition>();
 
-            TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 30f, new CountingEmission()).Emit(DeliveryContext.FromUnit(player, firable));
+            TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 30f, new CountingDelivery()).Deliver(DeliveryContext.FromUnit(player, ability));
             world.Ticks.Run(1f, 1f / 60f);
 
             Assert.AreEqual(1, launched.Count);
             Assert.AreSame(player, launched[0].Unit);
-            Assert.AreSame(firable, launched[0].Cause);
+            Assert.AreSame(ability, launched[0].Cause);
             Assert.AreEqual(30f, launched[0].Velocity.magnitude, 0.01f);
             Assert.AreEqual(1, stopped.Count);
             Assert.AreSame(launched[0].Projectile, stopped[0].Projectile);
@@ -233,10 +233,10 @@ namespace CG.CombatFramework.Tests
             world.Wall(new Vector3(0f, 0f, 3f), new Vector3(6f, 4f, 0.2f));
             world.SyncPhysics();
             var bounced = Record<ProjectileBouncedEvent>(player.Events);
-            var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 30f, new CountingEmission());
+            var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 30f, new CountingDelivery());
             TestAssets.Set(gun, "bounces", 1);
 
-            gun.Emit(DeliveryContext.FromUnit(player, null));
+            gun.Deliver(DeliveryContext.FromUnit(player, null));
             world.Ticks.Run(0.5f, 1f / 60f);
 
             Assert.AreEqual(1, bounced.Count);
@@ -248,10 +248,10 @@ namespace CG.CombatFramework.Tests
         {
             var player = world.Spawn(world.CreateTemplate("Player", faction: world.Players));
             var stopped = Record<ProjectileStoppedEvent>(player.Events);
-            var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 10f, new CountingEmission());
+            var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 10f, new CountingDelivery());
             TestAssets.Set(gun, "lifetime", 0.2f);
 
-            gun.Emit(DeliveryContext.FromUnit(player, null));
+            gun.Deliver(DeliveryContext.FromUnit(player, null));
             world.Ticks.Run(0.5f, 1f / 60f);
 
             Assert.AreEqual(1, stopped.Count);
@@ -266,8 +266,8 @@ namespace CG.CombatFramework.Tests
             events.Subscribe<SessionEndedEvent>((in SessionEndedEvent e) => log.Add("session " + e.Reason));
             events.Subscribe<ScheduleCancelledEvent>((in ScheduleCancelledEvent e) => log.Add("cancelled"));
             events.Subscribe<ProjectileStoppedEvent>((in ProjectileStoppedEvent e) => log.Add("projectile " + e.Reason));
-            CombatScheduler.Schedule(5f, new IPayload[] { new CountingPayload() }, new EffectContext(player, null, player));
-            TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 1f, new CountingEmission()).Emit(DeliveryContext.FromUnit(player, null));
+            CombatScheduler.Schedule(5f, new IAction[] { new CountingAction() }, new ActionContext(player, null, player));
+            TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 1f, new CountingDelivery()).Deliver(DeliveryContext.FromUnit(player, null));
 
             CombatServices.EndSession();
 

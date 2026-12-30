@@ -37,7 +37,7 @@ namespace CG.CombatFramework.Editor
     {
         public static readonly StudioKind[] All =
         {
-            new StudioKind(typeof(FirableDefinition), BlockCategory.FireMode, StudioTemplates.Firables),
+            new StudioKind(typeof(AbilityDefinition), BlockCategory.FireMode, StudioTemplates.Abilities),
             new StudioKind(typeof(StatusEffectDefinition), BlockCategory.Behavior, StudioTemplates.Effects),
             new StudioKind(typeof(DamagePipeline), BlockCategory.DamageStep, StudioTemplates.Pipelines)
         };
@@ -46,7 +46,7 @@ namespace CG.CombatFramework.Editor
         {
             switch(asset)
             {
-                case FirableDefinition firable: return firable.Icon;
+                case AbilityDefinition ability: return ability.Icon;
                 case StatusEffectDefinition effect: return effect.Icon;
                 default: return null;
             }

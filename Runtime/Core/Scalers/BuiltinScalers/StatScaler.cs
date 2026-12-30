@@ -14,7 +14,7 @@ namespace CG.CombatFramework
         private StatScaleMode mode = StatScaleMode.Multiply;
         [SerializeField] private float perPoint = 1f;
 
-        public float Apply(float value, in EffectContext ctx)
+        public float Apply(float value, in ActionContext ctx)
         {
             var unit = ctx.GetUnit(subject);
             if(unit == null || stat == null) return value;

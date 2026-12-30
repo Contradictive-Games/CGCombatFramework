@@ -13,7 +13,7 @@ namespace CG.CombatFramework.Tests
         private FakeUnit enemy;
         private FakeHealth health;
         private StatusEffectsComponent effects;
-        private CountingPayload probe;
+        private CountingAction probe;
 
         [SetUp]
         public void SetUp()
@@ -26,7 +26,7 @@ namespace CG.CombatFramework.Tests
             health = new FakeHealth { Owner = host };
             host.Add(health);
             effects = host.AddUnitComponent<StatusEffectsComponent>();
-            probe = new CountingPayload();
+            probe = new CountingAction();
         }
 
         [TearDown]
@@ -64,26 +64,26 @@ namespace CG.CombatFramework.Tests
         [TestCase(false)]
         public void Dying_InterruptsTheFireMode(bool charge)
         {
-            var definition = assets.Make<FirableDefinition>();
+            var definition = assets.Make<AbilityDefinition>();
             definition.Mode = charge ? TestRecipes.Configure(new ChargeFire(), ("fireWhenFull", false)) : (IFireMode)new FullAutoFire();
-            var firable = new Firable(definition, host);
+            var ability = new Ability(definition, host);
             var reasons = new List<FiringEndReason>();
             host.Events.Subscribe<FiringPhaseChangedEvent>((in FiringPhaseChangedEvent e) => reasons.Add(e.EndReason));
 
-            firable.Press();
+            ability.Press();
             health.Kill(default);
-            firable.Tick(0.1f);
+            ability.Tick(0.1f);
 
-            Assert.AreEqual(FiringPhase.Idle, firable.Phase);
+            Assert.AreEqual(FiringPhase.Idle, ability.Phase);
             Assert.AreEqual(FiringEndReason.Interrupted, reasons[reasons.Count - 1]);
         }
 
         [Test]
         public void Cancel_StopsOneSchedule()
         {
-            var ctx = new EffectContext(host, null);
-            int key = CombatScheduler.Schedule(1f, new IPayload[] { probe }, in ctx);
-            CombatScheduler.Schedule(1f, new IPayload[] { probe }, in ctx);
+            var ctx = new ActionContext(host, null);
+            int key = CombatScheduler.Schedule(1f, new IAction[] { probe }, in ctx);
+            CombatScheduler.Schedule(1f, new IAction[] { probe }, in ctx);
 
             Assert.IsTrue(CombatScheduler.Cancel(key));
             Assert.IsFalse(CombatScheduler.Cancel(key));
@@ -94,9 +94,9 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void CancelFrom_StopsOnlyThatUnitsSchedules()
         {
-            CombatScheduler.Schedule(1f, new IPayload[] { probe }, new EffectContext(host, null));
-            CombatScheduler.Schedule(1f, new IPayload[] { probe }, new EffectContext(host, null));
-            CombatScheduler.Schedule(1f, new IPayload[] { probe }, new EffectContext(enemy, null));
+            CombatScheduler.Schedule(1f, new IAction[] { probe }, new ActionContext(host, null));
+            CombatScheduler.Schedule(1f, new IAction[] { probe }, new ActionContext(host, null));
+            CombatScheduler.Schedule(1f, new IAction[] { probe }, new ActionContext(enemy, null));
 
             Assert.AreEqual(2, CombatScheduler.CancelFrom(host));
             ticks.Run(1.1f);
@@ -107,8 +107,8 @@ namespace CG.CombatFramework.Tests
         [TestCase(false, 1)]
         public void Delay_CanBeCancelledByTheSourcesDeath(bool cancelIfSourceDies, int expected)
         {
-            var delay = TestRecipes.Configure(new DelayPayload(), ("delay", 1f), ("cancelIfSourceDies", cancelIfSourceDies), ("payloads", new IPayload[] { probe }));
-            delay.Apply(new EffectContext(host, null, enemy));
+            var delay = TestRecipes.Configure(new DelayAction(), ("delay", 1f), ("cancelIfSourceDies", cancelIfSourceDies), ("actions", new IAction[] { probe }));
+            delay.Apply(new ActionContext(host, null, enemy));
             health.Kill(default);
             ticks.Run(1.1f);
             Assert.AreEqual(expected, probe.Count);
@@ -121,10 +121,10 @@ namespace CG.CombatFramework.Tests
             var modifier = assets.Make<StatModifierDefinition>();
             modifier.TargetStat = stat;
             modifier.Value = 5f;
-            var gun = assets.Make<FirableDefinition>();
+            var gun = assets.Make<AbilityDefinition>();
             gun.EquippedModifiers = new[] { modifier };
-            var slot = assets.Make<FirableSlot>();
-            var loadout = host.AddUnitComponent<FirableLoadout>();
+            var slot = assets.Make<AbilitySlot>();
+            var loadout = host.AddUnitComponent<AbilityLoadout>();
 
             loadout.Equip(slot, gun);
             Assert.AreEqual(15f, host.Stats.GetValue(stat));
@@ -139,11 +139,11 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test]
-        public void OnFired_CanBeLimitedToOneFirable()
+        public void OnFired_CanBeLimitedToOneAbility()
         {
-            var gun = new Firable(assets.Make<FirableDefinition>(), host);
-            var other = new Firable(assets.Make<FirableDefinition>(), host);
-            Wear(new OnFiredTrigger(), ("firable", gun.Definition));
+            var gun = new Ability(assets.Make<AbilityDefinition>(), host);
+            var other = new Ability(assets.Make<AbilityDefinition>(), host);
+            Wear(new OnFiredTrigger(), ("ability", gun.Definition));
             other.Press();
             gun.Press();
             Assert.AreEqual(1, probe.Count);
@@ -152,10 +152,10 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void OnReloaded_RunsWhenTheReloadEnds()
         {
-            var definition = assets.Make<FirableDefinition>();
+            var definition = assets.Make<AbilityDefinition>();
             definition.Gates = new IFireGate[] { TestRecipes.Ammo(3) };
-            var gun = new Firable(definition, host);
-            Wear(new OnReloadedTrigger(), ("firable", definition));
+            var gun = new Ability(definition, host);
+            Wear(new OnReloadedTrigger(), ("ability", definition));
             gun.Press();
             gun.TryGetGate<IReloadable>(out var magazine);
             magazine.Reload();
@@ -168,8 +168,8 @@ namespace CG.CombatFramework.Tests
         public void OnHealed_PassesTheHealerAndAmount()
         {
             Wear(new OnHealedTrigger(), ("minimumHeal", 5f));
-            health.ApplyHeal(4f, new EffectContext(enemy, null, host));
-            health.ApplyHeal(12f, new EffectContext(enemy, null, host));
+            health.ApplyHeal(4f, new ActionContext(enemy, null, host));
+            health.ApplyHeal(12f, new ActionContext(enemy, null, host));
             Assert.AreEqual(1, probe.Count);
             Assert.AreEqual(12f, probe.Last.Amount);
             Assert.AreSame(enemy, probe.Last.TargetUnit);
@@ -185,7 +185,7 @@ namespace CG.CombatFramework.Tests
             {
                 var pool = new Resource(type, 10f, owner: host);
                 pool.ResetTo(10f);
-                pool.Remove(10f, ChangeReason.Damage, new EffectContext(enemy, null, host));
+                pool.Remove(10f, ChangeReason.Damage, new ActionContext(enemy, null, host));
             }
             Assert.AreEqual(1, probe.Count);
             Assert.AreSame(enemy, probe.Last.TargetUnit);
@@ -206,8 +206,8 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void OnEffectApplied_ThatAppliesEffects_DoesNotLoop()
         {
-            var again = TestRecipes.Configure(new ApplyStatusEffectPayload(), ("effect", assets.Effect("Slow")), ("subject", Subject.Source));
-            var trigger = TestRecipes.Configure(new OnEffectAppliedTrigger(), ("newOnly", false), ("payloads", new IPayload[] { again, probe }));
+            var again = TestRecipes.Configure(new ApplyStatusEffectAction(), ("effect", assets.Effect("Slow")), ("subject", Subject.Source));
+            var trigger = TestRecipes.Configure(new OnEffectAppliedTrigger(), ("newOnly", false), ("actions", new IAction[] { again, probe }));
             effects.Apply(assets.Effect("Armor", duration: 0f, behaviors: trigger), host);
             effects.Apply(assets.Effect("Burn"), enemy);
             Assert.AreEqual(1, probe.Count);
@@ -245,20 +245,20 @@ namespace CG.CombatFramework.Tests
 
         [TestCase(true)]
         [TestCase(false)]
-        public void LoadoutPayloads_OnEverySlot_MakeNoGarbage(bool ammo)
+        public void LoadoutActions_OnEverySlot_MakeNoGarbage(bool ammo)
         {
-            var loadout = host.AddUnitComponent<FirableLoadout>();
-            for (int i = 0; i < 3; i++) loadout.Equip(assets.Make<FirableSlot>(), assets.Make<FirableDefinition>());
-            var payload = ammo ? (IPayload)new AddAmmoPayload() : new ReduceCooldownPayload();
-            var ctx = new EffectContext(host, null, host);
-            payload.Apply(in ctx);
-            Assert.That(() => payload.Apply(in ctx), Is.Not.AllocatingGCMemory());
+            var loadout = host.AddUnitComponent<AbilityLoadout>();
+            for (int i = 0; i < 3; i++) loadout.Equip(assets.Make<AbilitySlot>(), assets.Make<AbilityDefinition>());
+            var action = ammo ? (IAction)new AddAmmoAction() : new ReduceCooldownAction();
+            var ctx = new ActionContext(host, null, host);
+            action.Apply(in ctx);
+            Assert.That(() => action.Apply(in ctx), Is.Not.AllocatingGCMemory());
         }
 
         private void Wear<T>(T trigger, params (string field, object value)[] settings) where T : class, IStatusEffectBehavior
         {
             TestRecipes.Configure(trigger, settings);
-            TestAssets.Set(trigger, "payloads", new IPayload[] { probe });
+            TestAssets.Set(trigger, "actions", new IAction[] { probe });
             effects.Apply(assets.Effect("Item", duration: 0f, behaviors: trigger), host);
         }
     }

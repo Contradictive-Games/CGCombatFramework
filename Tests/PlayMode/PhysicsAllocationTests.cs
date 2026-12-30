@@ -22,24 +22,24 @@ namespace CG.CombatFramework.Tests
 
         [TearDown] public void TearDown() => world.Dispose();
 
-        /// <summary>Overlap, resolve colliders to units, sort, filter by relation, run payloads.</summary>
+        /// <summary>Overlap, resolve colliders to units, sort, filter by relation, run actions.</summary>
         [Test]
-        public void SphereDelivery_Emit()
+        public void SphereDelivery_Deliver()
         {
-            var delivery = TestRecipes.Deliver(TestRecipes.Sphere(6f, QueryCenter.Source),
-                new IPayload[] { new CountingPayload() }, TestRecipes.Relation());
+            var delivery = TestRecipes.Hit(TestRecipes.Sphere(6f, OriginPoint.Source),
+                new IAction[] { new CountingAction() }, TestRecipes.Relation());
             var ctx = DeliveryContext.FromUnit(player, null);
-            delivery.Emit(in ctx);
-            Assert.That(() => delivery.Emit(in ctx), Is.Not.AllocatingGCMemory());
+            delivery.Deliver(in ctx);
+            Assert.That(() => delivery.Deliver(in ctx), Is.Not.AllocatingGCMemory());
         }
 
         [Test]
         public void ProjectileFlight_Step()
         {
-            var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 5f, new CountingEmission());
+            var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 5f, new CountingDelivery());
             TestAssets.Set(gun, "spreadDegrees", 45f);
             ProjectilePool.Prewarm(TestRecipes.PrefabOf(gun), 50);
-            TestRecipes.Repeat(50, gun).Emit(DeliveryContext.FromUnit(player, null));
+            TestRecipes.Repeat(50, gun).Deliver(DeliveryContext.FromUnit(player, null));
             world.Ticks.Step(1f / 60f);
             Assert.That(() => world.Ticks.Step(1f / 60f), Is.Not.AllocatingGCMemory());
         }

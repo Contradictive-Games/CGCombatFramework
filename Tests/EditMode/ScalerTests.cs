@@ -29,7 +29,7 @@ namespace CG.CombatFramework.Tests
         private float Evaluate(float baseValue, IValueScaler[] scalers, float power = 1f, int stacks = 1, IGameRandom random = null)
         {
             var value = new ScalableValue(baseValue) { Scalers = scalers };
-            return value.Evaluate(new EffectContext(source, null, target, default, power, stacks, 0, random));
+            return value.Evaluate(new ActionContext(source, null, target, default, power, stacks, 0, random));
         }
 
         private float Evaluate(float baseValue, IValueScaler scaler, float power = 1f, int stacks = 1) =>

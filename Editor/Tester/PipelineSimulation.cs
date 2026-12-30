@@ -208,7 +208,7 @@ namespace CG.CombatFramework.Editor
 
             IUnit source = settings.SelfHit ? defender : attacker;
             var hit = new HitData(defender.Transform.position, Vector3.up, Vector3.forward, settings.UseHitbox ? hitbox : null);
-            var context = new EffectContext(source, settings.Cause, defender, in hit, 1f, 1, 0, random);
+            var context = new ActionContext(source, settings.Cause, defender, in hit, 1f, 1, 0, random);
             var request = new DamageRequest(settings.Amount, settings.DamageType, in context, settings.Flags);
             var calc = new DamageCalculation(in request, defender);
 

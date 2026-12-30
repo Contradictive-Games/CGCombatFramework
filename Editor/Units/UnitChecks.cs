@@ -86,11 +86,11 @@ namespace CG.CombatFramework.Editor
 
             if(prefab.GetComponentsInChildren<Collider>(true).Length == 0)
             {
-                issues.Add(new UnitIssue("No colliders, so queries and projectiles pass right through", HelpBoxMessageType.Warning, "Add Capsule Collider",
+                issues.Add(new UnitIssue("No colliders, so targeting and projectiles pass right through", HelpBoxMessageType.Warning, "Add Capsule Collider",
                     () => UnitEdits.AddCollider(prefab)));
             }
 
-            var loadout = prefab.GetComponent<FirableLoadout>();
+            var loadout = prefab.GetComponent<AbilityLoadout>();
             if(loadout != null)
             {
                 using(var serialized = new SerializedObject(loadout))
@@ -100,9 +100,9 @@ namespace CG.CombatFramework.Editor
                     for(int i = 0; entries != null && i < entries.arraySize; i++)
                     {
                         var entry = entries.GetArrayElementAtIndex(i);
-                        if(entry.FindPropertyRelative("Slot").objectReferenceValue == null || entry.FindPropertyRelative("Firable").objectReferenceValue == null) missing++;
+                        if(entry.FindPropertyRelative("Slot").objectReferenceValue == null || entry.FindPropertyRelative("Ability").objectReferenceValue == null) missing++;
                     }
-                    if(missing > 0) issues.Add(new UnitIssue(missing == 1 ? "1 loadout entry is missing a slot or firable" : $"{missing} loadout entries are missing a slot or firable", HelpBoxMessageType.Warning));
+                    if(missing > 0) issues.Add(new UnitIssue(missing == 1 ? "1 loadout entry is missing a slot or ability" : $"{missing} loadout entries are missing a slot or ability", HelpBoxMessageType.Warning));
                 }
             }
 

@@ -41,9 +41,9 @@ namespace CG.CombatFramework.Editor
         };
         private static readonly RaycastHit[] hits = new RaycastHit[32];
         private static GUIStyle label;
-        private static FirableDefinition solo;
+        private static AbilityDefinition solo;
         private static bool soloLoaded;
-        private static HashSet<(string unit, string firable)> hidden;
+        private static HashSet<(string unit, string ability)> hidden;
         private static Dictionary<string, string> unitSolo;
         private static readonly Dictionary<ObjectId, string> keys = new();
 
@@ -61,24 +61,24 @@ namespace CG.CombatFramework.Editor
         public static bool On => StudioPrefs.Get(k_On, false);
         public static bool Filtered => Solo != null || Hidden.Count > 0 || UnitSolos.Count > 0;
 
-        public static FirableDefinition Solo
+        public static AbilityDefinition Solo
         {
             get
             {
                 if(soloLoaded) return solo;
                 soloLoaded = true;
                 string guid = StudioPrefs.GetString(k_Solo);
-                solo = string.IsNullOrEmpty(guid) ? null : AssetDatabase.LoadAssetAtPath<FirableDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                solo = string.IsNullOrEmpty(guid) ? null : AssetDatabase.LoadAssetAtPath<AbilityDefinition>(AssetDatabase.GUIDToAssetPath(guid));
                 return solo;
             }
         }
 
-        private static HashSet<(string unit, string firable)> Hidden
+        private static HashSet<(string unit, string ability)> Hidden
         {
             get
             {
                 if(hidden != null) return hidden;
-                hidden = new HashSet<(string unit, string firable)>();
+                hidden = new HashSet<(string unit, string ability)>();
                 foreach(var pair in Split(StudioPrefs.GetString(k_Hidden)))
                 {
                     hidden.Add(pair);
@@ -93,9 +93,9 @@ namespace CG.CombatFramework.Editor
             {
                 if(unitSolo != null) return unitSolo;
                 unitSolo = new Dictionary<string, string>();
-                foreach(var (unit, firable) in Split(StudioPrefs.GetString(k_UnitSolo)))
+                foreach(var (unit, ability) in Split(StudioPrefs.GetString(k_UnitSolo)))
                 {
-                    unitSolo[unit] = firable;
+                    unitSolo[unit] = ability;
                 }
                 return unitSolo;
             }
@@ -109,7 +109,7 @@ namespace CG.CombatFramework.Editor
             StudioPrefs.Changed -= SceneView.RepaintAll;
             StudioPrefs.Changed += SceneView.RepaintAll;
             StudioWindows.RegisterWindow(k_Title, Toggle, () => On);
-            StudioWindows.RegisterAssetAction("Solo Range in Scene", asset => asset is FirableDefinition, asset => SoloOnly((FirableDefinition)asset));
+            StudioWindows.RegisterAssetAction("Solo Range in Scene", asset => asset is AbilityDefinition, asset => SoloOnly((AbilityDefinition)asset));
         }
 
         [MenuItem(k_Menu, false, 27)]
@@ -122,19 +122,19 @@ namespace CG.CombatFramework.Editor
             return true;
         }
 
-        public static bool IsShown(Unit unit, FirableDefinition firable)
+        public static bool IsShown(Unit unit, AbilityDefinition ability)
         {
-            if(!On || unit == null || firable == null) return false;
-            if(Solo != null) return Solo == firable;
+            if(!On || unit == null || ability == null) return false;
+            if(Solo != null) return Solo == ability;
             string key = KeyOf(unit);
-            string guid = AssetChanges.GuidOf(firable);
+            string guid = AssetChanges.GuidOf(ability);
             return UnitSolos.TryGetValue(key, out var only) ? only == guid : !Hidden.Contains((key, guid));
         }
 
-        public static bool IsSolo(Unit unit, FirableDefinition firable)
+        public static bool IsSolo(Unit unit, AbilityDefinition ability)
         {
-            if(Solo != null || unit == null || firable == null) return false;
-            return UnitSolos.TryGetValue(KeyOf(unit), out var only) && only == AssetChanges.GuidOf(firable);
+            if(Solo != null || unit == null || ability == null) return false;
+            return UnitSolos.TryGetValue(KeyOf(unit), out var only) && only == AssetChanges.GuidOf(ability);
         }
 
         public static bool Affects(Unit unit)
@@ -167,7 +167,7 @@ namespace CG.CombatFramework.Editor
             var parts = new List<string>();
             if(hiddenCount > 0) parts.Add($"{hiddenCount} hidden");
             if(soloCount > 0) parts.Add(soloCount == 1 ? "1 unit soloed" : $"{soloCount} units soloed");
-            return parts.Count > 0 ? string.Join(" · ", parts) : "Every loadout firable";
+            return parts.Count > 0 ? string.Join(" · ", parts) : "Every loadout ability";
         }
 
         public static void SetOn(bool on)
@@ -177,26 +177,26 @@ namespace CG.CombatFramework.Editor
             Notify();
         }
 
-        public static void SetSolo(FirableDefinition firable)
+        public static void SetSolo(AbilityDefinition ability)
         {
-            if(firable == Solo) return;
-            WriteSolo(firable);
+            if(ability == Solo) return;
+            WriteSolo(ability);
             Notify();
         }
 
-        public static void SoloOnly(FirableDefinition firable)
+        public static void SoloOnly(AbilityDefinition ability)
         {
-            WriteSolo(firable);
+            WriteSolo(ability);
             StudioPrefs.Store(k_On, true);
             Notify();
         }
 
-        public static void ToggleSolo(Unit unit, FirableDefinition firable)
+        public static void ToggleSolo(Unit unit, AbilityDefinition ability)
         {
-            string guid = firable != null ? AssetChanges.GuidOf(firable) : null;
+            string guid = ability != null ? AssetChanges.GuidOf(ability) : null;
             if(unit == null || guid == null) return;
             string key = KeyOf(unit);
-            if(On && IsSolo(unit, firable)) UnitSolos.Remove(key);
+            if(On && IsSolo(unit, ability)) UnitSolos.Remove(key);
             else
             {
                 UnitSolos[key] = guid;
@@ -207,9 +207,9 @@ namespace CG.CombatFramework.Editor
             Notify();
         }
 
-        public static void Reveal(Unit unit, FirableDefinition firable)
+        public static void Reveal(Unit unit, AbilityDefinition ability)
         {
-            string guid = firable != null ? AssetChanges.GuidOf(firable) : null;
+            string guid = ability != null ? AssetChanges.GuidOf(ability) : null;
             if(unit == null || guid == null) return;
             string key = KeyOf(unit);
             if(Hidden.Remove((key, guid))) WriteHidden();
@@ -218,17 +218,17 @@ namespace CG.CombatFramework.Editor
                 UnitSolos.Remove(key);
                 WriteUnitSolos();
             }
-            if(Solo != null && Solo != firable) WriteSolo(null);
+            if(Solo != null && Solo != ability) WriteSolo(null);
             StudioPrefs.Store(k_On, true);
             Notify();
         }
 
-        public static void Hide(Unit unit, FirableDefinition firable)
+        public static void Hide(Unit unit, AbilityDefinition ability)
         {
-            string guid = firable != null ? AssetChanges.GuidOf(firable) : null;
+            string guid = ability != null ? AssetChanges.GuidOf(ability) : null;
             if(unit == null || guid == null) return;
             string key = KeyOf(unit);
-            if(Solo == firable) WriteSolo(null);
+            if(Solo == ability) WriteSolo(null);
             if(UnitSolos.TryGetValue(key, out var only) && only == guid)
             {
                 UnitSolos.Remove(key);
@@ -287,7 +287,7 @@ namespace CG.CombatFramework.Editor
             return key;
         }
 
-        private static IEnumerable<(string unit, string firable)> Split(string text)
+        private static IEnumerable<(string unit, string ability)> Split(string text)
         {
             foreach(var item in text.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries))
             {
@@ -296,28 +296,28 @@ namespace CG.CombatFramework.Editor
             }
         }
 
-        private static string Join(IEnumerable<(string unit, string firable)> pairs)
+        private static string Join(IEnumerable<(string unit, string ability)> pairs)
         {
             var parts = new List<string>();
-            foreach(var (unit, firable) in pairs)
+            foreach(var (unit, ability) in pairs)
             {
-                if(unit.StartsWith("g")) parts.Add(unit + ">" + firable);
+                if(unit.StartsWith("g")) parts.Add(unit + ">" + ability);
             }
             return string.Join("|", parts);
         }
 
-        private static void WriteSolo(FirableDefinition firable)
+        private static void WriteSolo(AbilityDefinition ability)
         {
-            solo = firable;
+            solo = ability;
             soloLoaded = true;
-            StudioPrefs.Store(k_Solo, firable != null ? AssetChanges.GuidOf(firable) : string.Empty);
+            StudioPrefs.Store(k_Solo, ability != null ? AssetChanges.GuidOf(ability) : string.Empty);
         }
 
         private static void WriteHidden() => StudioPrefs.Store(k_Hidden, Join(Hidden));
 
         private static void WriteUnitSolos()
         {
-            var pairs = new List<(string unit, string firable)>();
+            var pairs = new List<(string unit, string ability)>();
             foreach(var pair in UnitSolos)
             {
                 pairs.Add((pair.Key, pair.Value));
@@ -346,14 +346,14 @@ namespace CG.CombatFramework.Editor
             {
                 if(unit == null) continue;
                 Aim(unit, mouse, out var origin, out var direction, out var aimPoint);
-                foreach(var (firable, slot) in Firables(unit))
+                foreach(var (ability, slot) in Abilities(unit))
                 {
                     var shot = new Shot { Origin = origin, Direction = direction, AimPoint = aimPoint, Source = unit, Color = palette[index++ % palette.Length] };
-                    string title = string.IsNullOrEmpty(slot) ? StudioKinds.NameOf(firable) : $"{slot}: {StudioKinds.NameOf(firable)}";
+                    string title = string.IsNullOrEmpty(slot) ? StudioKinds.NameOf(ability) : $"{slot}: {StudioKinds.NameOf(ability)}";
                     Text(origin + Vector3.up * 0.35f, title, shot.Color);
-                    foreach(var emission in firable.Emissions ?? Array.Empty<IEmission>())
+                    foreach(var delivery in ability.Deliveries ?? Array.Empty<IDelivery>())
                     {
-                        Emission(emission, shot, 0);
+                        Delivery(delivery, shot, 0);
                     }
                 }
             }
@@ -380,32 +380,32 @@ namespace CG.CombatFramework.Editor
             return units;
         }
 
-        private static IEnumerable<(FirableDefinition firable, string slot)> Firables(Unit unit)
+        private static IEnumerable<(AbilityDefinition ability, string slot)> Abilities(Unit unit)
         {
             var only = Solo;
             string key = KeyOf(unit);
             UnitSolos.TryGetValue(key, out var unitOnly);
             bool found = false;
-            foreach(var (firable, slot) in Loadout(unit))
+            foreach(var (ability, slot) in Loadout(unit))
             {
                 if(only != null)
                 {
-                    if(firable != only) continue;
+                    if(ability != only) continue;
                 }
                 else
                 {
-                    string guid = AssetChanges.GuidOf(firable);
+                    string guid = AssetChanges.GuidOf(ability);
                     if(unitOnly != null ? guid != unitOnly : Hidden.Contains((key, guid))) continue;
                 }
                 found = true;
-                yield return (firable, slot);
+                yield return (ability, slot);
             }
             if(only != null && !found) yield return (only, "Not equipped");
         }
 
-        private static IEnumerable<(FirableDefinition firable, string slot)> Loadout(Unit unit)
+        private static IEnumerable<(AbilityDefinition ability, string slot)> Loadout(Unit unit)
         {
-            var loadout = unit.GetComponent<FirableLoadout>();
+            var loadout = unit.GetComponent<AbilityLoadout>();
             if(loadout == null) yield break;
             if(Application.isPlaying && unit.IsSpawned && loadout.Equipped.Count > 0)
             {
@@ -415,9 +415,9 @@ namespace CG.CombatFramework.Editor
                 }
                 yield break;
             }
-            foreach(var entry in FirableDamage.Read<FirableLoadout.SlotEntry[]>(loadout, "startingLoadout") ?? Array.Empty<FirableLoadout.SlotEntry>())
+            foreach(var entry in AbilityDamage.Read<AbilityLoadout.SlotEntry[]>(loadout, "startingLoadout") ?? Array.Empty<AbilityLoadout.SlotEntry>())
             {
-                if(entry.Firable != null) yield return (entry.Firable, entry.Slot != null ? StudioKinds.NameOf(entry.Slot) : null);
+                if(entry.Ability != null) yield return (entry.Ability, entry.Slot != null ? StudioKinds.NameOf(entry.Slot) : null);
             }
         }
 
@@ -466,29 +466,29 @@ namespace CG.CombatFramework.Editor
             if(to.sqrMagnitude > 0.0001f) direction = to.normalized;
         }
 
-        private static void Emission(object node, Shot shot, int depth)
+        private static void Delivery(object node, Shot shot, int depth)
         {
             if(node == null || depth > k_Depth) return;
             switch(node)
             {
-                case Delivery delivery:
-                    Query(FirableDamage.Read<IHitQuery>(delivery, "query"), shot);
-                    foreach(var payload in FirableDamage.Read<IPayload[]>(delivery, "payloads") ?? Array.Empty<IPayload>())
+                case HitDelivery delivery:
+                    DrawTargeting(AbilityDamage.Read<ITargeting>(delivery, "targeting"), shot);
+                    foreach(var action in AbilityDamage.Read<IAction[]>(delivery, "actions") ?? Array.Empty<IAction>())
                     {
-                        Payload(payload, shot, depth + 1);
+                        Action(action, shot, depth + 1);
                     }
                     return;
-                case ProjectileEmission projectile:
+                case ProjectileDelivery projectile:
                     Projectile(projectile, shot, depth);
                     return;
-                case RadialEmission radial:
+                case RadialDelivery radial:
                     Radial(radial, shot, depth);
                     return;
-                case EmitFromEmission moved:
-                    var point = Center(FirableDamage.Read<QueryCenter>(moved, "from"), shot) + FirableDamage.Read<Vector3>(moved, "offset");
+                case MoveOriginDelivery moved:
+                    var point = Center(AbilityDamage.Read<OriginPoint>(moved, "from"), shot) + AbilityDamage.Read<Vector3>(moved, "offset");
                     var next = shot;
                     next.Origin = point;
-                    next.Direction = Steer(FirableDamage.Read<EmitDirection>(moved, "direction"), shot, point);
+                    next.Direction = Steer(AbilityDamage.Read<DeliveryDirection>(moved, "direction"), shot, point);
                     Dotted(shot.Origin, point, shot.Color);
                     Children(moved, next, depth);
                     return;
@@ -498,92 +498,92 @@ namespace CG.CombatFramework.Editor
 
         private static void Children(object node, Shot shot, int depth)
         {
-            foreach(var (child, _) in FirableDamage.Children(node))
+            foreach(var (child, _) in AbilityDamage.Children(node))
             {
-                if(child is IEmission) Emission(child, shot, depth + 1);
-                else Payload(child, shot, depth + 1);
+                if(child is IDelivery) Delivery(child, shot, depth + 1);
+                else Action(child, shot, depth + 1);
             }
-            if(!(node is WeightedRandomEmission)) return;
-            foreach(var option in FirableDamage.Read<WeightedEmission[]>(node, "options") ?? Array.Empty<WeightedEmission>())
+            if(!(node is WeightedRandomDelivery)) return;
+            foreach(var option in AbilityDamage.Read<WeightedDelivery[]>(node, "options") ?? Array.Empty<WeightedDelivery>())
             {
-                foreach(var emission in option?.Emissions ?? Array.Empty<IEmission>())
+                foreach(var delivery in option?.Deliveries ?? Array.Empty<IDelivery>())
                 {
-                    Emission(emission, shot, depth + 1);
+                    Delivery(delivery, shot, depth + 1);
                 }
             }
         }
 
-        private static void Payload(object payload, Shot shot, int depth)
+        private static void Action(object action, Shot shot, int depth)
         {
-            if(payload == null || depth > k_Depth) return;
-            if(payload is EmitAtPayload emitAt)
+            if(action == null || depth > k_Depth) return;
+            if(action is DeliverAction deliverAt)
             {
                 var next = shot;
-                if(FirableDamage.Read<EmitFrom>(emitAt, "emitFrom") != EmitFrom.SourceAim)
+                if(AbilityDamage.Read<DeliverFrom>(deliverAt, "deliverFrom") != DeliverFrom.SourceAim)
                 {
                     next.Origin = shot.AimPoint;
                     Dotted(shot.Origin, shot.AimPoint, shot.Color);
                 }
-                foreach(var emission in FirableDamage.Read<IEmission[]>(emitAt, "emissions") ?? Array.Empty<IEmission>())
+                foreach(var delivery in AbilityDamage.Read<IDelivery[]>(deliverAt, "deliveries") ?? Array.Empty<IDelivery>())
                 {
-                    Emission(emission, next, depth + 1);
+                    Delivery(delivery, next, depth + 1);
                 }
                 return;
             }
-            Children(payload, shot, depth);
+            Children(action, shot, depth);
         }
 
-        private static void Query(IHitQuery query, Shot shot)
+        private static void DrawTargeting(ITargeting targeting, Shot shot)
         {
-            if(query == null) return;
+            if(targeting == null) return;
             var color = shot.Color;
-            switch(query)
+            switch(targeting)
             {
-                case RaycastQuery _:
-                    Raycast(query, shot);
+                case RaycastTargeting _:
+                    Raycast(targeting, shot);
                     break;
-                case SphereQuery _:
-                    var center = Center(FirableDamage.Read<QueryCenter>(query, "center"), shot);
-                    float radius = FirableDamage.Read<float>(query, "radius");
+                case SphereTargeting _:
+                    var center = Center(AbilityDamage.Read<OriginPoint>(targeting, "center"), shot);
+                    float radius = AbilityDamage.Read<float>(targeting, "radius");
                     Sphere(center, radius, color);
                     Text(center + Vector3.up * radius, $"Sphere {radius:0.##}m", color);
                     break;
-                case ConeQuery _:
-                    float angle = FirableDamage.Read<float>(query, "angle");
-                    float range = FirableDamage.Read<float>(query, "range");
-                    var forward = FirableDamage.Read<bool>(query, "flatten") ? Flatten(shot.Direction, shot.Source.transform.forward) : shot.Direction;
+                case ConeTargeting _:
+                    float angle = AbilityDamage.Read<float>(targeting, "angle");
+                    float range = AbilityDamage.Read<float>(targeting, "range");
+                    var forward = AbilityDamage.Read<bool>(targeting, "flatten") ? Flatten(shot.Direction, shot.Source.transform.forward) : shot.Direction;
                     Cone(shot.Origin, forward, angle, range, color);
                     Text(shot.Origin + forward * range, $"Cone {angle:0}° · {range:0.##}m", color);
                     break;
-                case BoxQuery _:
-                    Box(query, shot);
+                case BoxTargeting _:
+                    Box(targeting, shot);
                     break;
-                case ChainQuery _:
-                    float first = FirableDamage.Read<float>(query, "firstRange");
-                    float jump = FirableDamage.Read<float>(query, "jumpRange");
-                    int jumps = FirableDamage.Read<int>(query, "jumps");
+                case ChainTargeting _:
+                    float first = AbilityDamage.Read<float>(targeting, "firstRange");
+                    float jump = AbilityDamage.Read<float>(targeting, "jumpRange");
+                    int jumps = AbilityDamage.Read<int>(targeting, "jumps");
                     Disc(shot.Origin, first, color, true);
                     Disc(shot.AimPoint, jump, color, false);
                     Text(shot.Origin + Vector3.up * 0.2f + shot.Direction * first, $"Chain · first {first:0.##}m · {jumps} jumps of {jump:0.##}m", color);
                     break;
-                case EveryoneQuery _:
-                    float distance = FirableDamage.Read<float>(query, "maxDistance");
+                case EveryoneTargeting _:
+                    float distance = AbilityDamage.Read<float>(targeting, "maxDistance");
                     if(distance > 0f) Disc(shot.Origin, distance, color, false);
                     Text(shot.Origin + Vector3.up * 0.6f, distance > 0f ? $"Everyone within {distance:0.##}m" : "Everyone on the map", color);
                     break;
                 default:
-                    Text(shot.Origin + Vector3.up * 0.6f, BlockTypes.DisplayName(query.GetType()), color);
+                    Text(shot.Origin + Vector3.up * 0.6f, BlockTypes.DisplayName(targeting.GetType()), color);
                     break;
             }
         }
 
-        private static void Raycast(IHitQuery query, Shot shot)
+        private static void Raycast(ITargeting targeting, Shot shot)
         {
             var color = shot.Color;
-            float range = FirableDamage.Read<float>(query, "range");
-            float radius = FirableDamage.Read<float>(query, "radius");
-            float spread = FirableDamage.Read<float>(query, "spreadDegrees");
-            bool sideways = FirableDamage.Read<bool>(query, "horizontalSpreadOnly");
+            float range = AbilityDamage.Read<float>(targeting, "range");
+            float radius = AbilityDamage.Read<float>(targeting, "radius");
+            float spread = AbilityDamage.Read<float>(targeting, "spreadDegrees");
+            bool sideways = AbilityDamage.Read<bool>(targeting, "horizontalSpreadOnly");
             var dir = shot.Direction.sqrMagnitude > 0.0001f ? shot.Direction.normalized : Vector3.forward;
             var end = shot.Origin + dir * range;
 
@@ -634,12 +634,12 @@ namespace CG.CombatFramework.Editor
             Text(end, text, color);
         }
 
-        private static void Box(IHitQuery query, Shot shot)
+        private static void Box(ITargeting targeting, Shot shot)
         {
-            float length = FirableDamage.Read<float>(query, "length");
-            float width = FirableDamage.Read<float>(query, "width");
-            float height = FirableDamage.Read<float>(query, "height");
-            var forward = FirableDamage.Read<bool>(query, "flatten") ? Flatten(shot.Direction, shot.Source.transform.forward) : shot.Direction.normalized;
+            float length = AbilityDamage.Read<float>(targeting, "length");
+            float width = AbilityDamage.Read<float>(targeting, "width");
+            float height = AbilityDamage.Read<float>(targeting, "height");
+            var forward = AbilityDamage.Read<bool>(targeting, "flatten") ? Flatten(shot.Direction, shot.Source.transform.forward) : shot.Direction.normalized;
             var center = shot.Origin + forward * (length * 0.5f);
             using(new Handles.DrawingScope(shot.Color, Matrix4x4.TRS(center, Quaternion.LookRotation(forward), Vector3.one)))
             {
@@ -648,11 +648,11 @@ namespace CG.CombatFramework.Editor
             Text(shot.Origin + forward * length, $"Box {length:0.##} × {width:0.##} × {height:0.##}m", shot.Color);
         }
 
-        private static void Radial(RadialEmission radial, Shot shot, int depth)
+        private static void Radial(RadialDelivery radial, Shot shot, int depth)
         {
-            int count = Mathf.Max(1, FirableDamage.Read<int>(radial, "count"));
-            float arc = FirableDamage.Read<float>(radial, "arc");
-            float offset = FirableDamage.Read<float>(radial, "offset");
+            int count = Mathf.Max(1, AbilityDamage.Read<int>(radial, "count"));
+            float arc = AbilityDamage.Read<float>(radial, "arc");
+            float offset = AbilityDamage.Read<float>(radial, "offset");
             bool ring = arc >= 359.9f;
             float reach = Vector3.Distance(shot.Origin, shot.AimPoint);
             for(int i = 0; i < count; i++)
@@ -662,23 +662,23 @@ namespace CG.CombatFramework.Editor
                 var next = shot;
                 next.Direction = Quaternion.AngleAxis(angle, Vector3.up) * shot.Direction;
                 next.AimPoint = shot.Origin + next.Direction * reach;
-                foreach(var emission in FirableDamage.Read<IEmission[]>(radial, "emissions") ?? Array.Empty<IEmission>())
+                foreach(var delivery in AbilityDamage.Read<IDelivery[]>(radial, "deliveries") ?? Array.Empty<IDelivery>())
                 {
-                    Emission(emission, next, depth + 1);
+                    Delivery(delivery, next, depth + 1);
                 }
             }
         }
 
-        private static void Projectile(ProjectileEmission projectile, Shot shot, int depth)
+        private static void Projectile(ProjectileDelivery projectile, Shot shot, int depth)
         {
             var color = shot.Color;
-            float speed = FirableDamage.Read<float>(projectile, "speed");
-            float lifetime = FirableDamage.Read<float>(projectile, "lifetime");
-            float gravity = FirableDamage.Read<float>(projectile, "gravity");
-            float radius = FirableDamage.Read<float>(projectile, "radius");
-            float spread = FirableDamage.Read<float>(projectile, "spreadDegrees");
-            float homing = FirableDamage.Read<float>(projectile, "homingTurnRate");
-            bool arc = FirableDamage.Read<bool>(projectile, "arcToAimPoint");
+            float speed = AbilityDamage.Read<float>(projectile, "speed");
+            float lifetime = AbilityDamage.Read<float>(projectile, "lifetime");
+            float gravity = AbilityDamage.Read<float>(projectile, "gravity");
+            float radius = AbilityDamage.Read<float>(projectile, "radius");
+            float spread = AbilityDamage.Read<float>(projectile, "spreadDegrees");
+            float homing = AbilityDamage.Read<float>(projectile, "homingTurnRate");
+            bool arc = AbilityDamage.Read<bool>(projectile, "arcToAimPoint");
 
             var velocity = arc && gravity > 0f ? ArcVelocity(shot.Origin, shot.AimPoint, shot.Direction, speed, gravity) : shot.Direction.normalized * speed;
             var points = new List<Vector3> { shot.Origin };
@@ -722,7 +722,7 @@ namespace CG.CombatFramework.Editor
                 Faint(shot.Origin, shot.Origin + rotation * Quaternion.Euler(0f, -spread, 0f) * Vector3.forward * preview, color);
                 Faint(shot.Origin, shot.Origin + rotation * Quaternion.Euler(0f, spread, 0f) * Vector3.forward * preview, color);
             }
-            if(homing > 0f) Disc(position, FirableDamage.Read<float>(projectile, "homingRadius"), color, true);
+            if(homing > 0f) Disc(position, AbilityDamage.Read<float>(projectile, "homingRadius"), color, true);
 
             string text = $"Projectile {speed:0.#}m/s · {lifetime:0.##}s";
             if(hitSomething) text += hitUnit != null ? $" · hits {hitUnit.DisplayName}" : " · hits the world";
@@ -734,13 +734,13 @@ namespace CG.CombatFramework.Editor
             landed.Origin = position;
             landed.AimPoint = position;
             if(velocity.sqrMagnitude > 0.0001f) landed.Direction = velocity.normalized;
-            foreach(var emission in FirableDamage.Read<IEmission[]>(projectile, "onStop") ?? Array.Empty<IEmission>())
+            foreach(var delivery in AbilityDamage.Read<IDelivery[]>(projectile, "onStop") ?? Array.Empty<IDelivery>())
             {
-                Emission(emission, landed, depth + 1);
+                Delivery(delivery, landed, depth + 1);
             }
-            foreach(var emission in FirableDamage.Read<IEmission[]>(projectile, "onHitUnit") ?? Array.Empty<IEmission>())
+            foreach(var delivery in AbilityDamage.Read<IDelivery[]>(projectile, "onHitUnit") ?? Array.Empty<IDelivery>())
             {
-                Emission(emission, landed, depth + 1);
+                Delivery(delivery, landed, depth + 1);
             }
         }
 
@@ -777,24 +777,24 @@ namespace CG.CombatFramework.Editor
             return found;
         }
 
-        private static Vector3 Center(QueryCenter center, Shot shot)
+        private static Vector3 Center(OriginPoint center, Shot shot)
         {
             switch(center)
             {
-                case QueryCenter.Source: return shot.Source != null ? shot.Source.transform.position : shot.Origin;
-                case QueryCenter.AimPoint:
-                case QueryCenter.Target: return shot.AimPoint;
+                case OriginPoint.Source: return shot.Source != null ? shot.Source.transform.position : shot.Origin;
+                case OriginPoint.AimPoint:
+                case OriginPoint.Target: return shot.AimPoint;
                 default: return shot.Origin;
             }
         }
 
-        private static Vector3 Steer(EmitDirection steer, Shot shot, Vector3 point)
+        private static Vector3 Steer(DeliveryDirection steer, Shot shot, Vector3 point)
         {
             switch(steer)
             {
-                case EmitDirection.Down: return Vector3.down;
-                case EmitDirection.TowardAimPoint:
-                case EmitDirection.TowardTarget:
+                case DeliveryDirection.Down: return Vector3.down;
+                case DeliveryDirection.TowardAimPoint:
+                case DeliveryDirection.TowardTarget:
                     var toward = shot.AimPoint - point;
                     return toward.sqrMagnitude > 0.0001f ? toward.normalized : shot.Direction;
                 default: return shot.Direction;

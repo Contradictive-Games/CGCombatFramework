@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+### Changed
+- **Breaking** Renamed core concepts. Saved assets, prefabs and scenes upgrade by themselves, code that uses the old names has to be updated
+
+| Old | New |
+|---|---|
+| `Firable`, `FirableDefinition`, `FirableSlot`, `FirableLoadout` | `Ability`, `AbilityDefinition`, `AbilitySlot`, `AbilityLoadout` |
+| `IPayload`, `Payloads`, `...Payload` blocks | `IAction`, `Actions`, `...Action` blocks |
+| `PayloadsBehavior`, `PayloadEvent` | `ActionsBehavior`, `ActionEvent` |
+| `EffectContext`, `DeliveryContext.Effect` | `ActionContext`, `DeliveryContext.Action` |
+| `IEmission.Emit`, `...Emission` blocks | `IDelivery.Deliver`, `...Delivery` blocks |
+| `Delivery` | `HitDelivery` (menu name Hit) |
+| `EmitFromEmission`, `PayloadsEmission` | `MoveOriginDelivery`, `AtPointDelivery` |
+| `EmitAtPayload`, `EmitFrom`, `EmitDirection` | `DeliverAction`, `DeliverFrom`, `DeliveryDirection` |
+| `IHitQuery.Query`, `...Query` blocks | `ITargeting.FindTargets`, `...Targeting` blocks |
+| `QueryCenter`, `FallOffFrom.QueryOrigin` | `OriginPoint`, `FallOffFrom.TargetingOrigin` |
+| `EmitWithoutGates` | `DeliverWithoutGates` |
+| Firable Lab | Ability Lab |
+
+- **Breaking** Definition IDs use `ability.` and `ability_slot.` instead of `firable.` and `firable_slot.`, so anything that saved an old ID no longer matches
+- **Breaking** Assets still holding the long-removed `DirectTargetQuery` no longer upgrade
+
 
 ## [v0.3.3] - 2026-12-28
 

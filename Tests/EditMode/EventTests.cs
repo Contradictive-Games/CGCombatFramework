@@ -69,13 +69,13 @@ namespace CG.CombatFramework.Tests
             return unit.AddUnitComponent<StatusEffectsComponent>();
         }
 
-        private Firable Make(IFireMode mode, params IFireGate[] gates)
+        private Ability Make(IFireMode mode, params IFireGate[] gates)
         {
-            var definition = assets.Make<FirableDefinition>();
+            var definition = assets.Make<AbilityDefinition>();
             definition.Mode = mode;
             definition.Gates = gates;
-            definition.Emissions = new IEmission[] { new CountingEmission() };
-            return new Firable(definition, owner);
+            definition.Deliveries = new IDelivery[] { new CountingDelivery() };
+            return new Ability(definition, owner);
         }
 
         private static ChargeFire Charge(bool fireWhenFull = false) =>
@@ -221,25 +221,25 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test]
-        public void Triggered_RaisesBeforeItsPayloadsRun()
+        public void Triggered_RaisesBeforeItsActionsRun()
         {
             var effects = Effects(owner);
-            var probe = new CountingPayload();
-            var trigger = TestRecipes.Configure(new OnDamageDealtTrigger(), ("payloads", new IPayload[] { probe }));
+            var probe = new CountingAction();
+            var trigger = TestRecipes.Configure(new OnDamageDealtTrigger(), ("actions", new IAction[] { probe }));
             effects.Apply(assets.Effect("Item", duration: 0f, behaviors: trigger), owner);
-            int payloadsFirst = -1;
+            int actionsFirst = -1;
             IUnit aimed = null;
             owner.Events.Subscribe<StatusEffectTriggeredEvent>((in StatusEffectTriggeredEvent e) =>
             {
-                payloadsFirst = probe.Count;
+                actionsFirst = probe.Count;
                 aimed = e.Target;
             });
 
-            var ctx = new EffectContext(owner, null, target);
+            var ctx = new ActionContext(owner, null, target);
             var request = new DamageRequest(20f, null, in ctx, DamageFlags.None);
             owner.Events.Raise(new DamageDealtEvent(owner, target, new DamageResult(in request, HitResult.Hit, 20f, 0f, 0f, false, false)));
 
-            Assert.AreEqual(0, payloadsFirst);
+            Assert.AreEqual(0, actionsFirst);
             Assert.AreEqual(1, probe.Count);
             Assert.AreSame(target, aimed);
         }
@@ -247,19 +247,19 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void FullAuto_Release_EndsWithReleased_AndReportsTheTimeHeld()
         {
-            var firable = Make(new FullAutoFire());
+            var ability = Make(new FullAutoFire());
             var phases = Record<FiringPhaseChangedEvent>(owner);
-            firable.Press();
-            firable.Tick(0.25f);
-            firable.Tick(0.25f);
-            firable.Release();
+            ability.Press();
+            ability.Tick(0.25f);
+            ability.Tick(0.25f);
+            ability.Release();
 
             Assert.AreEqual(2, phases.Count);
             Assert.AreEqual(FiringPhase.Idle, phases[0].Previous);
             Assert.AreEqual(FiringPhase.Firing, phases[0].Current);
             Assert.AreEqual(FiringEndReason.None, phases[0].EndReason);
             Assert.AreSame(owner, phases[1].Unit);
-            Assert.AreSame(firable, phases[1].Firable);
+            Assert.AreSame(ability, phases[1].Ability);
             Assert.AreEqual(FiringPhase.Idle, phases[1].Current);
             Assert.AreEqual(FiringEndReason.Released, phases[1].EndReason);
             Assert.AreEqual(0.5f, phases[1].Elapsed, 0.0001f);
@@ -268,22 +268,22 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void FullAuto_Cancel_EndsWithCancelled()
         {
-            var firable = Make(new FullAutoFire());
+            var ability = Make(new FullAutoFire());
             var phases = Record<FiringPhaseChangedEvent>(owner);
-            firable.Press();
-            firable.Cancel();
+            ability.Press();
+            ability.Cancel();
             Assert.AreEqual(FiringEndReason.Cancelled, phases[phases.Count - 1].EndReason);
         }
 
         [Test]
         public void Burst_EndsWithCompleted()
         {
-            var firable = Make(TestRecipes.Configure(new BurstFire(), ("shots", 3), ("interval", 0.1f)));
+            var ability = Make(TestRecipes.Configure(new BurstFire(), ("shots", 3), ("interval", 0.1f)));
             var phases = Record<FiringPhaseChangedEvent>(owner);
-            firable.Press();
-            firable.Tick(0.1f);
-            firable.Tick(0.1f);
-            Assert.AreEqual(FiringPhase.Idle, firable.Phase);
+            ability.Press();
+            ability.Tick(0.1f);
+            ability.Tick(0.1f);
+            Assert.AreEqual(FiringPhase.Idle, ability.Phase);
             Assert.AreEqual(2, phases.Count);
             Assert.AreEqual(FiringPhase.Bursting, phases[0].Current);
             Assert.AreEqual(FiringEndReason.Completed, phases[1].EndReason);
@@ -293,11 +293,11 @@ namespace CG.CombatFramework.Tests
         [TestCase(0.1f, FiringEndReason.Cancelled)]
         public void Charge_Release_ReportsWhetherItFired(float held, FiringEndReason expected)
         {
-            var firable = Make(Charge());
+            var ability = Make(Charge());
             var phases = Record<FiringPhaseChangedEvent>(owner);
-            firable.Press();
-            firable.Tick(held);
-            firable.Release();
+            ability.Press();
+            ability.Tick(held);
+            ability.Release();
             Assert.AreEqual(FiringPhase.Charging, phases[0].Current);
             Assert.AreEqual(expected, phases[phases.Count - 1].EndReason);
         }
@@ -305,62 +305,62 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void Charged_RaisesOnceWhenFull()
         {
-            var firable = Make(Charge());
-            var charged = Record<FirableChargedEvent>(owner);
-            firable.Press();
-            firable.Tick(0.6f);
+            var ability = Make(Charge());
+            var charged = Record<AbilityChargedEvent>(owner);
+            ability.Press();
+            ability.Tick(0.6f);
             Assert.AreEqual(0, charged.Count);
-            firable.Tick(0.6f);
-            firable.Tick(0.6f);
+            ability.Tick(0.6f);
+            ability.Tick(0.6f);
             Assert.AreEqual(1, charged.Count);
-            Assert.AreSame(firable, charged[0].Firable);
+            Assert.AreSame(ability, charged[0].Ability);
         }
 
         [Test]
         public void Loadout_AnnouncesEquipAndUnequip()
         {
-            var loadout = owner.AddUnitComponent<FirableLoadout>();
-            var slot = assets.Make<FirableSlot>();
-            var equipped = Record<FirableEquippedEvent>(owner);
-            var unequipped = Record<FirableUnequippedEvent>(owner);
+            var loadout = owner.AddUnitComponent<AbilityLoadout>();
+            var slot = assets.Make<AbilitySlot>();
+            var equipped = Record<AbilityEquippedEvent>(owner);
+            var unequipped = Record<AbilityUnequippedEvent>(owner);
 
-            var firable = loadout.Equip(slot, assets.Make<FirableDefinition>());
+            var ability = loadout.Equip(slot, assets.Make<AbilityDefinition>());
             loadout.Unequip(slot);
 
             Assert.AreEqual(1, equipped.Count);
             Assert.AreSame(slot, equipped[0].Slot);
-            Assert.AreSame(firable, equipped[0].Firable);
+            Assert.AreSame(ability, equipped[0].Ability);
             Assert.AreEqual(1, unequipped.Count);
-            Assert.AreSame(firable, unequipped[0].Firable);
+            Assert.AreSame(ability, unequipped[0].Ability);
         }
 
         [Test]
         public void Cooldown_AnnouncesItsStartAndEnd()
         {
-            var firable = Make(new SemiAutoFire(), TestRecipes.Cooldown(1f));
+            var ability = Make(new SemiAutoFire(), TestRecipes.Cooldown(1f));
             var started = Record<CooldownStartedEvent>(owner);
             var ended = Record<CooldownEndedEvent>(owner);
 
-            firable.Press();
+            ability.Press();
             Assert.AreEqual(1, started.Count);
-            Assert.AreSame(firable, started[0].Firable);
+            Assert.AreSame(ability, started[0].Ability);
             Assert.AreEqual(1f, started[0].Duration, 0.0001f);
 
-            firable.Tick(0.5f);
+            ability.Tick(0.5f);
             Assert.AreEqual(0, ended.Count);
-            firable.Tick(0.5f);
-            firable.Tick(0.5f);
+            ability.Tick(0.5f);
+            ability.Tick(0.5f);
             Assert.AreEqual(1, ended.Count);
-            Assert.AreSame(firable, ended[0].Firable);
+            Assert.AreSame(ability, ended[0].Ability);
         }
 
         [Test]
         public void Cooldown_FinishedEarly_StillAnnouncesTheEnd()
         {
-            var firable = Make(new SemiAutoFire(), TestRecipes.Cooldown(5f));
+            var ability = Make(new SemiAutoFire(), TestRecipes.Cooldown(5f));
             var ended = Record<CooldownEndedEvent>(owner);
-            firable.Press();
-            Assert.IsTrue(firable.TryGetGate<ICooldown>(out var cooldown));
+            ability.Press();
+            Assert.IsTrue(ability.TryGetGate<ICooldown>(out var cooldown));
             cooldown.Reduce(10f);
             cooldown.Reduce(10f);
             Assert.AreEqual(1, ended.Count);
@@ -369,12 +369,12 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void Charges_AnnounceSpendAndRefill()
         {
-            var firable = Make(new SemiAutoFire(), TestRecipes.Charges(2, 1f));
+            var ability = Make(new SemiAutoFire(), TestRecipes.Charges(2, 1f));
             var changed = Record<ChargesChangedEvent>(owner);
-            firable.Press();
-            firable.Tick(1f);
+            ability.Press();
+            ability.Tick(1f);
             Assert.AreEqual(2, changed.Count);
-            Assert.AreSame(firable, changed[0].Firable);
+            Assert.AreSame(ability, changed[0].Ability);
             Assert.AreEqual(1, changed[0].Charges);
             Assert.AreEqual(2, changed[1].Charges);
             Assert.AreEqual(2, changed[1].MaxCharges);
@@ -383,12 +383,12 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void Ammo_AnnouncesEachShot()
         {
-            var firable = Make(new SemiAutoFire(), TestRecipes.Ammo(3));
+            var ability = Make(new SemiAutoFire(), TestRecipes.Ammo(3));
             var ammo = Record<AmmoChangedEvent>(owner);
-            firable.Press();
-            firable.Press();
+            ability.Press();
+            ability.Press();
             Assert.AreEqual(2, ammo.Count);
-            Assert.AreSame(firable, ammo[1].Firable);
+            Assert.AreSame(ability, ammo[1].Ability);
             Assert.AreEqual(1, ammo[1].Current);
             Assert.AreEqual(3, ammo[1].Capacity);
         }
@@ -396,17 +396,17 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void Reload_CompletesWithAFullMagazine_BeforeAmmoChanged()
         {
-            var firable = Make(new SemiAutoFire(), TestRecipes.Ammo(2));
-            Assert.IsTrue(firable.TryGetGate<IReloadable>(out var magazine));
+            var ability = Make(new SemiAutoFire(), TestRecipes.Ammo(2));
+            Assert.IsTrue(ability.TryGetGate<IReloadable>(out var magazine));
             var started = Record<ReloadStartedEvent>(owner);
-            firable.Press();
+            ability.Press();
             owner.Events.Subscribe<ReloadCompletedEvent>((in ReloadCompletedEvent e) => log.Add("reloaded " + magazine.Current));
             owner.Events.Subscribe<AmmoChangedEvent>((in AmmoChangedEvent e) => log.Add("ammo " + e.Current));
 
             Assert.IsTrue(magazine.Reload());
             Assert.AreEqual(1, started.Count);
-            Assert.AreSame(firable, started[0].Firable);
-            firable.Tick(5f);
+            Assert.AreSame(ability, started[0].Ability);
+            ability.Tick(5f);
 
             CollectionAssert.AreEqual(new[] { "reloaded 2", "ammo 2" }, log);
         }
@@ -414,9 +414,9 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void AddAmmo_FillingTheMagazine_CompletesTheReload()
         {
-            var firable = Make(new SemiAutoFire(), TestRecipes.Ammo(2));
-            Assert.IsTrue(firable.TryGetGate<IReloadable>(out var magazine));
-            firable.Press();
+            var ability = Make(new SemiAutoFire(), TestRecipes.Ammo(2));
+            Assert.IsTrue(ability.TryGetGate<IReloadable>(out var magazine));
+            ability.Press();
             magazine.Reload();
             var completed = Record<ReloadCompletedEvent>(owner);
             magazine.AddAmmo(0);
@@ -431,7 +431,7 @@ namespace CG.CombatFramework.Tests
             var probe = new KnockbackProbe();
             target.Add(probe);
             var pushes = Record<KnockbackEvent>(target);
-            TestRecipes.Configure(new KnockbackPayload(), ("force", new ScalableValue(8f))).Apply(new EffectContext(owner, null, target));
+            TestRecipes.Configure(new KnockbackAction(), ("force", new ScalableValue(8f))).Apply(new ActionContext(owner, null, target));
             Assert.AreEqual(1, pushes.Count);
             Assert.AreSame(target, pushes[0].Unit);
             Assert.AreSame(owner, pushes[0].Source);
@@ -442,7 +442,7 @@ namespace CG.CombatFramework.Tests
         public void Knockback_WithNoReceiver_RaisesNothing()
         {
             var pushes = Record<KnockbackEvent>(target);
-            TestRecipes.Configure(new KnockbackPayload(), ("force", new ScalableValue(8f))).Apply(new EffectContext(owner, null, target));
+            TestRecipes.Configure(new KnockbackAction(), ("force", new ScalableValue(8f))).Apply(new ActionContext(owner, null, target));
             Assert.AreEqual(0, pushes.Count);
         }
 
@@ -453,7 +453,7 @@ namespace CG.CombatFramework.Tests
             target.Transform.position = new Vector3(0f, 0f, 5f);
             var ownerMoves = Record<TeleportedEvent>(owner);
             var targetMoves = Record<TeleportedEvent>(target);
-            TestRecipes.Configure(new TeleportPayload(), ("to", TeleportTo.SwapWithTarget)).Apply(new EffectContext(owner, null, target));
+            TestRecipes.Configure(new TeleportAction(), ("to", TeleportTo.SwapWithTarget)).Apply(new ActionContext(owner, null, target));
 
             Assert.AreEqual(1, ownerMoves.Count);
             Assert.AreEqual(new Vector3(1f, 0f, 0f), ownerMoves[0].From);
@@ -469,7 +469,7 @@ namespace CG.CombatFramework.Tests
             var ticks = new ManualTickSource();
             CombatServices.TickSource = ticks;
             var scheduled = Record<ScheduledEvent>(owner);
-            var probe = new CountingPayload();
+            var probe = new CountingAction();
             int runFirst = -1;
             int resolvedKey = 0;
             owner.Events.Subscribe<ScheduleResolvedEvent>((in ScheduleResolvedEvent e) =>
@@ -477,9 +477,9 @@ namespace CG.CombatFramework.Tests
                 runFirst = probe.Count;
                 resolvedKey = e.Key;
             });
-            var hit = new EffectContext(owner, null, target, new HitData(new Vector3(2f, 0f, 0f), Vector3.up, Vector3.forward));
+            var hit = new ActionContext(owner, null, target, new HitData(new Vector3(2f, 0f, 0f), Vector3.up, Vector3.forward));
 
-            int key = CombatScheduler.Schedule(1f, new IPayload[] { probe }, in hit);
+            int key = CombatScheduler.Schedule(1f, new IAction[] { probe }, in hit);
             Assert.Greater(key, 0);
             Assert.AreEqual(1, scheduled.Count);
             Assert.AreEqual(key, scheduled[0].Key);
@@ -497,9 +497,9 @@ namespace CG.CombatFramework.Tests
         {
             CombatServices.TickSource = new ManualTickSource();
             var cancelled = Record<ScheduleCancelledEvent>(owner);
-            var hit = new EffectContext(owner, null, target);
-            int first = CombatScheduler.Schedule(1f, new IPayload[] { new CountingPayload() }, in hit);
-            int second = CombatScheduler.Schedule(2f, new IPayload[] { new CountingPayload() }, in hit);
+            var hit = new ActionContext(owner, null, target);
+            int first = CombatScheduler.Schedule(1f, new IAction[] { new CountingAction() }, in hit);
+            int second = CombatScheduler.Schedule(2f, new IAction[] { new CountingAction() }, in hit);
 
             CombatScheduler.Clear();
 
@@ -569,8 +569,8 @@ namespace CG.CombatFramework.Tests
             owner.Events.Subscribe<KilledUnitEvent>((in KilledUnitEvent e) => log.Add("killed"));
             target.Events.Subscribe<RevivedEvent>((in RevivedEvent e) => log.Add("revived"));
 
-            health.Kill(new EffectContext(owner, null, target));
-            health.Revive(1f, new EffectContext(owner, null, target));
+            health.Kill(new ActionContext(owner, null, target));
+            health.Revive(1f, new ActionContext(owner, null, target));
 
             CollectionAssert.AreEqual(new[] { "died", "listener died", "killed", "revived", "listener revived" }, log);
         }

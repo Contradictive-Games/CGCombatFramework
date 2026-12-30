@@ -9,7 +9,7 @@ namespace CG.CombatFramework
         [SerializeField, Min(0f)] private float minDistance = 0f;
         [SerializeField, Min(0f)] private float maxDistance = 10f;
 
-        public bool Evaluate(in EffectContext ctx)
+        public bool Evaluate(in ActionContext ctx)
         {
             var src = ctx.SourceUnit;
             var target = ctx.TargetUnit;

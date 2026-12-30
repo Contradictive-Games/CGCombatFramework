@@ -8,6 +8,6 @@ namespace CG.CombatFramework
     {
         [SerializeReference, SelectType] private ICondition[] conditions = System.Array.Empty<ICondition>();
 
-        public bool Evaluate(in EffectContext ctx) => conditions.All(in ctx);
+        public bool Evaluate(in ActionContext ctx) => conditions.All(in ctx);
     }
 }

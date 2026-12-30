@@ -87,13 +87,13 @@ namespace CG.CombatFramework.Editor
             (typeof(FlatReductionStep), "reduction", Severity.Warning, "Does nothing without a reduction stat"),
             (typeof(ShieldAbsorbStep), "shield", Severity.Warning, "Does nothing without a shield resource"),
             (typeof(ImmuneWithTagStep), "tag", Severity.Info, "Only checks damage type immunity tags without a tag"),
-            (typeof(ApplyStatusEffectPayload), "effect", Severity.Warning, "Applies nothing without an effect"),
-            (typeof(RemoveEffectPayload), "effect", Severity.Warning, "Removes nothing without an effect"),
-            (typeof(ConsumeStacksPayload), "effect", Severity.Warning, "Consumes nothing without an effect"),
-            (typeof(DispelEffectsPayload), "category", Severity.Warning, "Dispels nothing without a category"),
-            (typeof(ModifyResourcePayload), "resource", Severity.Warning, "Does nothing without a resource"),
-            (typeof(SpawnUnitPayload), "prefab", Severity.Warning, "Spawns nothing without a prefab"),
-            (typeof(ProjectileEmission), "prefab", Severity.Warning, "Fires nothing without a projectile prefab"),
+            (typeof(ApplyStatusEffectAction), "effect", Severity.Warning, "Applies nothing without an effect"),
+            (typeof(RemoveEffectAction), "effect", Severity.Warning, "Removes nothing without an effect"),
+            (typeof(ConsumeStacksAction), "effect", Severity.Warning, "Consumes nothing without an effect"),
+            (typeof(DispelEffectsAction), "category", Severity.Warning, "Dispels nothing without a category"),
+            (typeof(ModifyResourceAction), "resource", Severity.Warning, "Does nothing without a resource"),
+            (typeof(SpawnUnitAction), "prefab", Severity.Warning, "Spawns nothing without a prefab"),
+            (typeof(ProjectileDelivery), "prefab", Severity.Warning, "Fires nothing without a projectile prefab"),
             (typeof(HasStatusEffectCondition), "effect", Severity.Warning, "Always fails without an effect"),
             (typeof(HasTagCondition), "tag", Severity.Warning, "Always fails without a tag"),
             (typeof(HitZoneCondition), "zoneTag", Severity.Warning, "Always fails without a zone tag"),
@@ -115,8 +115,8 @@ namespace CG.CombatFramework.Editor
             new DoctorRule("id-format", "ID format", "IDs with spaces or capitals. Not wrong, but harder to type in data and code.", false, IdFormat),
             new DoctorRule("tag-cycles", "Tag parent loops", "Tags whose parents loop back to themselves, which makes tag checks loop forever.", true, TagCycles),
             new DoctorRule("faction-conflicts", "Faction conflicts", "Factions listed as both friendly and hostile, or listing themselves.", true, FactionConflicts),
-            new DoctorRule("firables", "Firable setup", "Firables with no emissions, or Full Auto with nothing limiting the fire rate.", true, Firables),
-            new DoctorRule("effects", "Status effect setup", "Effects that do nothing, or tick payloads that can never run.", true, Effects),
+            new DoctorRule("abilities", "Ability setup", "Abilities with no deliveries, or Full Auto with nothing limiting the fire rate.", true, Abilities),
+            new DoctorRule("effects", "Status effect setup", "Effects that do nothing, or tick actions that can never run.", true, Effects),
             new DoctorRule("profiles", "Stat profiles", "Duplicate or empty entries, and resources whose max stat is missing.", true, Profiles),
             new DoctorRule("modifiers", "Stat modifiers", "Stat modifier definitions with no target stat.", true, Modifiers),
             new DoctorRule("resistances", "Unused resistances", "Damage types whose resistance stat no stat profile has.", true, Resistances),
@@ -153,7 +153,7 @@ namespace CG.CombatFramework.Editor
                         if(property.propertyType != SerializedPropertyType.ManagedReference || property.managedReferenceValue != null) continue;
                         string path = property.propertyPath;
                         string where = CombatTools.Describe(serialized, path);
-                        if(asset is FirableDefinition && path == "Mode")
+                        if(asset is AbilityDefinition && path == "Mode")
                         {
                             into.Add(new Finding(rule, Severity.Info, asset, path, where, "No fire mode, so it fires once per press like Semi Auto"));
                             continue;
@@ -289,13 +289,13 @@ namespace CG.CombatFramework.Editor
             }
         }
 
-        private static void Firables(DoctorRule rule, DoctorScan scan, List<Finding> into)
+        private static void Abilities(DoctorRule rule, DoctorScan scan, List<Finding> into)
         {
-            foreach(var firable in scan.All<FirableDefinition>())
+            foreach(var ability in scan.All<AbilityDefinition>())
             {
-                if(firable.Emissions == null || firable.Emissions.Length == 0) into.Add(new Finding(rule, Severity.Warning, firable, "Emissions", "Emissions", "Fires but does nothing: no emissions"));
-                bool limited = (firable.Gates ?? Array.Empty<IFireGate>()).Any(g => g is CooldownGate || g is ChargesGate || g is AmmoGate || g is ResourceCostGate);
-                if(firable.Mode is FullAutoFire && !limited) into.Add(new Finding(rule, Severity.Warning, firable, "Gates", "Gates", "Full Auto with no Cooldown, Ammo, Charges or Cost fires every frame"));
+                if(ability.Deliveries == null || ability.Deliveries.Length == 0) into.Add(new Finding(rule, Severity.Warning, ability, "Deliveries", "Deliveries", "Fires but does nothing: no deliveries"));
+                bool limited = (ability.Gates ?? Array.Empty<IFireGate>()).Any(g => g is CooldownGate || g is ChargesGate || g is AmmoGate || g is ResourceCostGate);
+                if(ability.Mode is FullAutoFire && !limited) into.Add(new Finding(rule, Severity.Warning, ability, "Gates", "Gates", "Full Auto with no Cooldown, Ammo, Charges or Cost fires every frame"));
             }
         }
 
@@ -314,14 +314,14 @@ namespace CG.CombatFramework.Editor
                     for(int i = 0; list != null && i < list.arraySize; i++)
                     {
                         var behavior = list.GetArrayElementAtIndex(i);
-                        if(BlockTypes.ValueType(behavior) != typeof(PayloadsBehavior)) continue;
+                        if(BlockTypes.ValueType(behavior) != typeof(ActionsBehavior)) continue;
                         var when = behavior.FindPropertyRelative("when");
                         if(when == null) continue;
-                        var flags = (PayloadEvent)when.enumValueFlag;
+                        var flags = (ActionEvent)when.enumValueFlag;
                         string where = CombatTools.Describe(serialized, behavior.propertyPath);
-                        if((flags & PayloadEvent.Tick) != 0 && effect.TickInterval <= 0f) into.Add(new Finding(rule, Severity.Warning, effect, behavior.propertyPath, where, "Runs on Tick, but Tick Interval is 0 so it never ticks"));
-                        if((flags & PayloadEvent.Expired) != 0 && effect.IsPermanent) into.Add(new Finding(rule, Severity.Info, effect, behavior.propertyPath, where, "Runs on Expired, but the effect is permanent (Duration 0) so it never expires"));
-                        if(flags == PayloadEvent.None) into.Add(new Finding(rule, Severity.Warning, effect, behavior.propertyPath, where, "When is set to nothing, so the payloads never run"));
+                        if((flags & ActionEvent.Tick) != 0 && effect.TickInterval <= 0f) into.Add(new Finding(rule, Severity.Warning, effect, behavior.propertyPath, where, "Runs on Tick, but Tick Interval is 0 so it never ticks"));
+                        if((flags & ActionEvent.Expired) != 0 && effect.IsPermanent) into.Add(new Finding(rule, Severity.Info, effect, behavior.propertyPath, where, "Runs on Expired, but the effect is permanent (Duration 0) so it never expires"));
+                        if(flags == ActionEvent.None) into.Add(new Finding(rule, Severity.Warning, effect, behavior.propertyPath, where, "When is set to nothing, so the actions never run"));
                     }
                 }
             }

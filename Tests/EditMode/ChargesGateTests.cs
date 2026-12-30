@@ -7,7 +7,7 @@ namespace CG.CombatFramework.Tests
     {
         private TestAssets assets;
         private FakeUnit owner;
-        private CountingEmission shots;
+        private CountingDelivery shots;
         private readonly List<FireBlockReason> blocked = new();
 
         [SetUp]
@@ -15,7 +15,7 @@ namespace CG.CombatFramework.Tests
         {
             assets = new TestAssets();
             owner = new FakeUnit("Owner");
-            shots = new CountingEmission();
+            shots = new CountingDelivery();
             blocked.Clear();
         }
 
@@ -26,30 +26,30 @@ namespace CG.CombatFramework.Tests
             assets.Dispose();
         }
 
-        private Firable Make(params IFireGate[] gates)
+        private Ability Make(params IFireGate[] gates)
         {
-            var definition = assets.Make<FirableDefinition>();
+            var definition = assets.Make<AbilityDefinition>();
             definition.Gates = gates;
-            definition.Emissions = new IEmission[] { shots };
-            var firable = new Firable(definition, owner);
+            definition.Deliveries = new IDelivery[] { shots };
+            var ability = new Ability(definition, owner);
             owner.Events.Subscribe<FireBlockedEvent>((in FireBlockedEvent e) =>
             {
-                if (e.Firable == firable) blocked.Add(e.Reason);
+                if (e.Ability == ability) blocked.Add(e.Reason);
             });
-            return firable;
+            return ability;
         }
 
-        private static IChargeCounter Counter(Firable firable)
+        private static IChargeCounter Counter(Ability ability)
         {
-            Assert.IsTrue(firable.TryGetGate<IChargeCounter>(out var counter));
+            Assert.IsTrue(ability.TryGetGate<IChargeCounter>(out var counter));
             return counter;
         }
 
         [Test]
         public void SpendsEveryCharge_ThenBlocks()
         {
-            var firable = Make(TestRecipes.Charges(2, 1f));
-            for (int i = 0; i < 3; i++) firable.Press();
+            var ability = Make(TestRecipes.Charges(2, 1f));
+            for (int i = 0; i < 3; i++) ability.Press();
             Assert.AreEqual(2, shots.Count);
             Assert.AreEqual(FireBlockReason.NoCharges, blocked[0]);
         }
@@ -57,14 +57,14 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void Refills_OneChargeAtATime()
         {
-            var firable = Make(TestRecipes.Charges(2, 1f));
-            firable.Press();
-            firable.Press();
-            firable.Tick(1.5f);
-            Assert.AreEqual(1, Counter(firable).Charges);
-            Assert.AreEqual(0.5f, Counter(firable).RechargeProgress01, 0.001f);
-            firable.Tick(0.5f);
-            Assert.AreEqual(2, Counter(firable).Charges);
+            var ability = Make(TestRecipes.Charges(2, 1f));
+            ability.Press();
+            ability.Press();
+            ability.Tick(1.5f);
+            Assert.AreEqual(1, Counter(ability).Charges);
+            Assert.AreEqual(0.5f, Counter(ability).RechargeProgress01, 0.001f);
+            ability.Tick(0.5f);
+            Assert.AreEqual(2, Counter(ability).Charges);
         }
 
         [Test]
@@ -72,20 +72,20 @@ namespace CG.CombatFramework.Tests
         {
             var rate = assets.Stat("RechargeRate", 1f);
             owner.Stats.GetOrCreate(rate).SetBaseValue(2f);
-            var firable = Make(TestRecipes.Charges(2, 1f, rate));
-            firable.Press();
-            firable.Tick(0.5f);
-            Assert.AreEqual(2, Counter(firable).Charges);
+            var ability = Make(TestRecipes.Charges(2, 1f, rate));
+            ability.Press();
+            ability.Tick(0.5f);
+            Assert.AreEqual(2, Counter(ability).Charges);
         }
 
         [Test]
         public void Reset_RefillsEverything()
         {
-            var firable = Make(TestRecipes.Charges(3, 10f));
-            firable.Press();
-            firable.Press();
-            firable.Reset();
-            Assert.AreEqual(3, Counter(firable).Charges);
+            var ability = Make(TestRecipes.Charges(3, 10f));
+            ability.Press();
+            ability.Press();
+            ability.Reset();
+            Assert.AreEqual(3, Counter(ability).Charges);
         }
     }
 }

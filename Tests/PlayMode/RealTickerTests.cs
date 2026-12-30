@@ -14,15 +14,15 @@ namespace CG.CombatFramework.Tests
         [TearDown] public void TearDown() => world.Dispose();
 
         [UnityTest]
-        public IEnumerator Pause_FreezesEffectTimersAndScheduledPayloads()
+        public IEnumerator Pause_FreezesEffectTimersAndScheduledActions()
         {
             var haste = world.Assets.Effect("Haste", duration: 0.2f);
             var unit = world.Spawn(world.CreateTemplate());
             unit.TryGet<IStatusEffects>(out var effects);
             effects.Apply(haste, unit);
-            var delayed = new CountingPayload();
-            TestRecipes.Configure(new DelayPayload(), ("delay", 0.2f), ("payloads", new IPayload[] { delayed }))
-                .Apply(new EffectContext(unit, null, unit));
+            var delayed = new CountingAction();
+            TestRecipes.Configure(new DelayAction(), ("delay", 0.2f), ("actions", new IAction[] { delayed }))
+                .Apply(new ActionContext(unit, null, unit));
 
             CombatServices.Pause(this);
             yield return new WaitForSeconds(0.4f);

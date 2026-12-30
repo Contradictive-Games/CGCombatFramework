@@ -1,34 +1,34 @@
 namespace CG.CombatFramework.Tests
 {
-    /// <summary>An emission that counts instead of hitting anything.</summary>
-    public sealed class CountingEmission : IEmission
+    /// <summary>A delivery that counts instead of hitting anything.</summary>
+    public sealed class CountingDelivery : IDelivery
     {
         public int Count;
         public float LastPower;
 
-        public void Emit(in DeliveryContext ctx)
+        public void Deliver(in DeliveryContext ctx)
         {
             Count++;
-            LastPower = ctx.Effect.Power;
+            LastPower = ctx.Action.Power;
         }
     }
 
-    /// <summary>An emission that keeps every context it was given, for checking origins and directions.</summary>
-    public sealed class RecordingEmission : IEmission
+    /// <summary>A delivery that keeps every context it was given, for checking origins and directions.</summary>
+    public sealed class RecordingDelivery : IDelivery
     {
         public readonly System.Collections.Generic.List<DeliveryContext> Received = new();
 
         public DeliveryContext Last => Received[Received.Count - 1];
 
-        public void Emit(in DeliveryContext ctx) => Received.Add(ctx);
+        public void Deliver(in DeliveryContext ctx) => Received.Add(ctx);
     }
 
-    public sealed class CountingPayload : IPayload
+    public sealed class CountingAction : IAction
     {
         public int Count;
-        public EffectContext Last;
+        public ActionContext Last;
 
-        public void Apply(in EffectContext ctx)
+        public void Apply(in ActionContext ctx)
         {
             Count++;
             Last = ctx;
@@ -42,7 +42,7 @@ namespace CG.CombatFramework.Tests
 
         public FixedCondition(bool pass) => Pass = pass;
 
-        public bool Evaluate(in EffectContext ctx) => Pass;
+        public bool Evaluate(in ActionContext ctx) => Pass;
     }
 
     public sealed class CountingBehaviour : IStatusEffectBehavior
@@ -66,7 +66,7 @@ namespace CG.CombatFramework.Tests
         public int Count;
         public UnityEngine.Vector3 Last;
 
-        public void ApplyKnockback(UnityEngine.Vector3 impulse, in EffectContext ctx)
+        public void ApplyKnockback(UnityEngine.Vector3 impulse, in ActionContext ctx)
         {
             Count++;
             Last = impulse;

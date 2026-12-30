@@ -158,13 +158,13 @@ namespace CG.CombatFramework.Editor
 
             switch(icon?.Glyph ?? forcedGlyph ?? glyph)
             {
-                case "payload":
+                case "action":
                     Shape(0f, -1f, 0.28f, -0.28f, 1f, 0f, 0.28f, 0.28f, 0f, 1f, -0.28f, 0.28f, -1f, 0f, -0.28f, -0.28f);
                     break;
-                case "emission":
+                case "delivery":
                     Shape(-0.6f, -0.85f, 0.85f, 0f, -0.6f, 0.85f);
                     break;
-                case "query":
+                case "targeting":
                     Circle(0.55f, false);
                     Line(0f, -1f, 0f, -0.3f);
                     Line(0f, 1f, 0f, 0.3f);

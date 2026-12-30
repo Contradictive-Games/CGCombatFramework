@@ -36,9 +36,9 @@ body:
         - Health & death
         - Damage pipeline
         - Status effects & triggers
-        - Firables (fire modes, gates, loadouts)
+        - Abilities (fire modes, gates, loadouts)
         - Projectiles & deliveries
-        - Building blocks (payloads, queries, conditions, scalers, emissions)
+        - Building blocks (actions, targeting, conditions, scalers, deliveries)
         - Aiming / movement / knockback
         - Events & services
         - Presentation (IUnitView, UnitViewBinder, UnitWatcher)
@@ -89,7 +89,7 @@ body:
     attributes:
       label: Setup
       description: |
-        The definitions and components involved, e.g. the Firable's fire mode and gates,
+        The definitions and components involved, e.g. the Ability's fire mode and gates,
         the damage pipeline steps, the status effect's stacking mode and triggers.
         Screenshots of the inspectors are very helpful.
     validations:

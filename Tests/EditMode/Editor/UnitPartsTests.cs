@@ -201,7 +201,7 @@ namespace CG.CombatFramework.Tests
             }
             CollectionAssert.AreEqual(new[]
             {
-                "Stats", "Resources", "Health", "Despawn On Death", "Status Effects", "Firable Loadout", "View Binder", "Rigidbody Knockback", "Transform Aim", "Ground Plane Aim"
+                "Stats", "Resources", "Health", "Despawn On Death", "Status Effects", "Ability Loadout", "View Binder", "Rigidbody Knockback", "Transform Aim", "Ground Plane Aim"
             }, UnitParts.All.Select(p => p.Label));
         }
 
@@ -241,7 +241,7 @@ namespace CG.CombatFramework.Tests
         {
             Assert.IsTrue(Looks.TryColor("#F78166", out var color));
             Assert.AreEqual(color, Part<TestBrain>().Look.Color);
-            Assert.AreEqual("query", Part<TestBrain>().Look.Icon.Glyph);
+            Assert.AreEqual("targeting", Part<TestBrain>().Look.Icon.Glyph);
             Assert.IsNull(Part<TestBob>().Look.Color);
             Assert.IsNull(UnitParts.Of(UnitPart.Health).Look.Color);
         }

@@ -15,8 +15,8 @@ namespace CG.CombatFramework
     {
         public readonly IUnit Unit;
         public readonly ResourceChange Change;
-        public readonly EffectContext Source;
-        public ResourceDepletedEvent(IUnit unit, in ResourceChange change, in EffectContext source)
+        public readonly ActionContext Source;
+        public ResourceDepletedEvent(IUnit unit, in ResourceChange change, in ActionContext source)
         {
             Unit = unit;
             Change = change;

@@ -18,30 +18,30 @@ namespace CG.CombatFramework.Tests
         }
 
         private static DamageRequest Hit(IUnit from, IUnit to, float amount) =>
-            new(amount, null, new EffectContext(from, null, to), DamageFlags.None);
+            new(amount, null, new ActionContext(from, null, to), DamageFlags.None);
 
         [Test]
         public void Firing_FromALoadout_DamagesWhatItHits()
         {
             var playerTemplate = world.CreateTemplate("Player", faction: world.Players);
-            playerTemplate.gameObject.AddComponent<FirableLoadout>();
+            playerTemplate.gameObject.AddComponent<AbilityLoadout>();
             var player = world.Spawn(playerTemplate);
             var enemy = world.Spawn(world.CreateTemplate("Enemy", faction: world.Enemies), new Vector3(0f, 0f, 5f));
             world.SyncPhysics();
 
-            var rifle = world.Assets.Make<FirableDefinition>();
+            var rifle = world.Assets.Make<AbilityDefinition>();
             rifle.Gates = new IFireGate[] { TestRecipes.Cooldown(0.5f) };
-            rifle.Emissions = new IEmission[]
+            rifle.Deliveries = new IDelivery[]
             {
-                TestRecipes.Deliver(TestRecipes.Raycast(20f), new IPayload[] { TestRecipes.Damage(25f) }, TestRecipes.Relation())
+                TestRecipes.Hit(TestRecipes.Raycast(20f), new IAction[] { TestRecipes.Damage(25f) }, TestRecipes.Relation())
             };
-            var firable = Get<FirableLoadout>(player).Equip(world.Assets.Make<FirableSlot>(), rifle);
+            var ability = Get<AbilityLoadout>(player).Equip(world.Assets.Make<AbilitySlot>(), rifle);
 
-            firable.Press();
-            firable.Press();
+            ability.Press();
+            ability.Press();
             Assert.AreEqual(75f, TestWorld.HealthOf(enemy), 0.01f, "the second press is on cooldown");
             world.Ticks.Run(0.6f);
-            firable.Press();
+            ability.Press();
             Assert.AreEqual(50f, TestWorld.HealthOf(enemy), 0.01f, "the loadout ticks its cooldown with the unit");
         }
 
@@ -92,7 +92,7 @@ namespace CG.CombatFramework.Tests
             var health = Get<IHealth>(unit);
             health.ApplyDamage(Hit(unit, unit, 30f));
 
-            var healed = health.ApplyHeal(50f, new EffectContext(unit, null, unit));
+            var healed = health.ApplyHeal(50f, new ActionContext(unit, null, unit));
             Assert.AreEqual(30f, healed.Healed, 0.001f);
             Assert.AreEqual(20f, healed.Overheal, 0.001f);
             Assert.AreEqual(100f, health.Resource.Current, 0.001f);
@@ -146,9 +146,9 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void OnDied_Triggers_BeforeDeathClearsTheirEffect()
         {
-            var probe = new CountingPayload();
+            var probe = new CountingAction();
             var martyr = world.Assets.Effect("Martyr", duration: 0f,
-                behaviors: TestRecipes.Configure(new OnDiedTrigger(), ("payloads", new IPayload[] { probe })));
+                behaviors: TestRecipes.Configure(new OnDiedTrigger(), ("actions", new IAction[] { probe })));
             var template = world.CreateTemplate();
             var attacker = world.Spawn(template);
             var victim = world.Spawn(template, startingEffects: new[] { martyr });
@@ -163,9 +163,9 @@ namespace CG.CombatFramework.Tests
         [TestCase(true, 0)]
         public void OnKill_CountsKillsByWhatTheHostOwns_UnlessDirectOnly(bool directOnly, int expected)
         {
-            var probe = new CountingPayload();
+            var probe = new CountingAction();
             var bounty = world.Assets.Effect("Bounty", duration: 0f,
-                behaviors: TestRecipes.Configure(new OnKillTrigger(), ("directOnly", directOnly), ("payloads", new IPayload[] { probe })));
+                behaviors: TestRecipes.Configure(new OnKillTrigger(), ("directOnly", directOnly), ("actions", new IAction[] { probe })));
             var template = world.CreateTemplate();
             var player = world.Spawn(template, startingEffects: new[] { bounty });
             var turret = world.Spawner.Spawn(template, new SpawnData(Vector3.zero, Quaternion.identity, owner: player));

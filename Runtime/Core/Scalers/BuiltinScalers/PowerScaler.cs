@@ -8,6 +8,6 @@ namespace CG.CombatFramework
     {
         [SerializeField, Tooltip("0 = ignore power, 1 = linear")] private float weight = 1f;
 
-        public float Apply(float value, in EffectContext ctx) => value * Mathf.LerpUnclamped(1f, ctx.Power, weight);
+        public float Apply(float value, in ActionContext ctx) => value * Mathf.LerpUnclamped(1f, ctx.Power, weight);
     }
 }

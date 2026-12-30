@@ -77,7 +77,7 @@ namespace CG.CombatFramework.Editor
                 Health(b, PipelineMode.None);
             }),
 
-            new UnitArchetype("Summon", "Turrets and pets. Spawned by another unit so its kills credit the owner. Health, effects, one firable and aim.", "cg-kind-firable", b =>
+            new UnitArchetype("Summon", "Turrets and pets. Spawned by another unit so its kills credit the owner. Health, effects, one ability and aim.", "cg-kind-ability", b =>
             {
                 b.Parts = k_Core | UnitPart.DespawnOnDeath | UnitPart.StatusEffects | UnitPart.Loadout | UnitPart.ViewBinder | UnitPart.TransformAim;
                 b.Stats.Add(Stat("Max Health", 40f));
@@ -132,7 +132,7 @@ namespace CG.CombatFramework.Editor
             b.DeadTag = UnitLibrary.Read<CombatTag>(health, "deadTag");
             b.InnateEffects = UnitLibrary.ReadArray<StatusEffectDefinition>(prefab.GetComponent<StatusEffectsComponent>(), "innateEffects");
 
-            var loadout = prefab.GetComponent<FirableLoadout>();
+            var loadout = prefab.GetComponent<AbilityLoadout>();
             if(loadout != null)
             {
                 using(var serialized = new UnityEditor.SerializedObject(loadout))
@@ -143,8 +143,8 @@ namespace CG.CombatFramework.Editor
                         var entry = entries.GetArrayElementAtIndex(i);
                         b.Loadout.Add(new LoadoutSpec
                         {
-                            Slot = entry.FindPropertyRelative("Slot").objectReferenceValue as FirableSlot,
-                            Firable = entry.FindPropertyRelative("Firable").objectReferenceValue as FirableDefinition
+                            Slot = entry.FindPropertyRelative("Slot").objectReferenceValue as AbilitySlot,
+                            Ability = entry.FindPropertyRelative("Ability").objectReferenceValue as AbilityDefinition
                         });
                     }
                 }
@@ -205,7 +205,7 @@ namespace CG.CombatFramework.Editor
 
         private static LoadoutSpec Slot(string name)
         {
-            return new LoadoutSpec { Slot = DefinitionAssets.Find<FirableSlot>(name), SlotName = name };
+            return new LoadoutSpec { Slot = DefinitionAssets.Find<AbilitySlot>(name), SlotName = name };
         }
 
         private static HitboxSpec Hitbox(string name, float multiplier, float height)

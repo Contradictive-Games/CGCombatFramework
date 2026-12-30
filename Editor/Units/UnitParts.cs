@@ -88,7 +88,7 @@ namespace CG.CombatFramework.Editor
             BuiltIn(UnitPart.Health, typeof(HealthComponent), UnitPart.Resources),
             BuiltIn(UnitPart.DespawnOnDeath, typeof(DespawnOnDeath), UnitPart.Health),
             BuiltIn(UnitPart.StatusEffects, typeof(StatusEffectsComponent)),
-            BuiltIn(UnitPart.Loadout, typeof(FirableLoadout)),
+            BuiltIn(UnitPart.Loadout, typeof(AbilityLoadout)),
             BuiltIn(UnitPart.ViewBinder, typeof(UnitViewBinder)),
             BuiltIn(UnitPart.Knockback, typeof(RigidbodyKnockback)),
             BuiltIn(UnitPart.TransformAim, typeof(TransformAimProvider), UnitPart.None, UnitPart.GroundAim),

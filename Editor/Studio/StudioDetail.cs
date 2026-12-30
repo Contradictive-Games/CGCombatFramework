@@ -119,9 +119,9 @@ namespace CG.CombatFramework.Editor
                 case DamagePipeline pipeline:
                     actions.Add(CardButton("Test", "Open this pipeline in the Pipeline Tester", () => PipelineTesterWindow.Open(pipeline)));
                     break;
-                case FirableDefinition firable:
-                    actions.Add(CardButton("Firable Lab", "Fire it in the Firable Lab to see its DPS and time to kill", () => FirableLabWindow.Open(firable)));
-                    actions.Add(CardButton("Solo Range", "Draw only this firable's range in the Scene view, from the selected units", () => RangeGizmos.SoloOnly(firable)));
+                case AbilityDefinition ability:
+                    actions.Add(CardButton("Ability Lab", "Fire it in the Ability Lab to see its DPS and time to kill", () => AbilityLabWindow.Open(ability)));
+                    actions.Add(CardButton("Solo Range", "Draw only this ability's range in the Scene view, from the selected units", () => RangeGizmos.SoloOnly(ability)));
                     break;
                 case StatusEffectDefinition effect:
                     actions.Add(CardButton("Effect Timeline", "Play it out tick by tick in the Effect Timeline", () => EffectTimelineWindow.Open(effect)));

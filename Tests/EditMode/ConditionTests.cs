@@ -30,7 +30,7 @@ namespace CG.CombatFramework.Tests
         }
 
         private static bool Check(ICondition condition, IUnit source, IUnit target) =>
-            condition.Evaluate(new EffectContext(source, null, target));
+            condition.Evaluate(new ActionContext(source, null, target));
 
         private bool Check(ICondition condition) => Check(condition, player, enemy);
 
@@ -63,7 +63,7 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void Relation_ASourceWhoseLifeEnded_IsUnknown()
         {
-            var ctx = new EffectContext(player, null, enemy);
+            var ctx = new ActionContext(player, null, enemy);
             player.Despawn();
             Assert.IsFalse(TestRecipes.Relation().Evaluate(in ctx));
             Assert.IsTrue(TestRecipes.Relation(unknown: true).Evaluate(in ctx));
@@ -94,7 +94,7 @@ namespace CG.CombatFramework.Tests
                 var random = new SeededGameRandom(7);
                 int passed = 0;
                 for (int i = 0; i < 1000; i++)
-                    if (condition.Evaluate(new EffectContext(player, null, enemy, default, random: random))) passed++;
+                    if (condition.Evaluate(new ActionContext(player, null, enemy, default, random: random))) passed++;
                 return passed;
             }
 
@@ -122,7 +122,7 @@ namespace CG.CombatFramework.Tests
             hitbox.Zone = head;
             try
             {
-                var onHead = new EffectContext(player, null, enemy, new HitData(Vector3.zero, Vector3.up, Vector3.forward, hitbox));
+                var onHead = new ActionContext(player, null, enemy, new HitData(Vector3.zero, Vector3.up, Vector3.forward, hitbox));
                 Assert.IsTrue(TestRecipes.Configure(new HitZoneCondition(), ("zoneTag", head)).Evaluate(in onHead));
                 Assert.IsTrue(TestRecipes.Configure(new HitZoneCondition(), ("zoneTag", body)).Evaluate(in onHead));
                 Assert.IsFalse(TestRecipes.Configure(new HitZoneCondition(), ("zoneTag", legs)).Evaluate(in onHead));
@@ -143,15 +143,15 @@ namespace CG.CombatFramework.Tests
             Assert.IsFalse(Check(alive), "dead");
             health.Revive();
             enemy.Despawn();
-            Assert.IsFalse(alive.Evaluate(new EffectContext(player, null, enemy)), "despawned");
+            Assert.IsFalse(alive.Evaluate(new ActionContext(player, null, enemy)), "despawned");
         }
 
         [Test]
         public void ProcDepth_PassesOnlyBelowItsLimit()
         {
             var directOnly = new ProcDepthCondition();
-            Assert.IsTrue(directOnly.Evaluate(new EffectContext(player, null, enemy, default, procDepth: 0)));
-            Assert.IsFalse(directOnly.Evaluate(new EffectContext(player, null, enemy, default, procDepth: 1)));
+            Assert.IsTrue(directOnly.Evaluate(new ActionContext(player, null, enemy, default, procDepth: 0)));
+            Assert.IsFalse(directOnly.Evaluate(new ActionContext(player, null, enemy, default, procDepth: 1)));
         }
 
         [Test]

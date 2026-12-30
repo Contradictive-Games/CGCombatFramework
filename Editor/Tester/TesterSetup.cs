@@ -47,7 +47,7 @@ namespace CG.CombatFramework.Editor
         [Min(0f)] public float Amount = 20f;
         public DamageType DamageType;
         public DamageFlags Flags;
-        [Tooltip("Optional definition passed as the cause, e.g. the firable that hit")]
+        [Tooltip("Optional definition passed as the cause, e.g. the ability that hit")]
         public GameDefinition Cause;
         [Tooltip("Hit a hitbox so Hitbox Multiplier steps have something to read")]
         public bool UseHitbox;

@@ -8,7 +8,7 @@ body:
     attributes:
       label: What kind of request is this?
       options:
-        - New built-in building block (payload, query, condition, scaler, emission)
+        - New built-in building block (action, targeting, condition, scaler, delivery)
         - New damage step
         - New status effect behavior or trigger
         - New fire mode, fire gate, or delivery

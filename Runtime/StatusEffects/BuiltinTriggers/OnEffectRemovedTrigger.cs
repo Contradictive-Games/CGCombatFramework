@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CG.CombatFramework
 {
     [System.Serializable, TypeMenu("Triggers/On Effect Removed")]
-    [BlockInfo("Runs payload when another status effect ends on the host by expiring, being dispelled, or dying. Other = unit that applied it. Amount = its stacks", Example = "Aftershock, when 'Frozen' ends, deal 10 damage to host")]
+    [BlockInfo("Runs action when another status effect ends on the host by expiring, being dispelled, or dying. Other = unit that applied it. Amount = its stacks", Example = "Aftershock, when 'Frozen' ends, deal 10 damage to host")]
     public sealed class OnEffectRemovedTrigger : TriggerBehavior<StatusEffectRemovedEvent>
     {
         [SerializeField, Tooltip("Empty = any effect")] private StatusEffectDefinition effectType;

@@ -17,7 +17,7 @@ namespace CG.CombatFramework
             Base = baseValue;
         }
 
-        public float Evaluate(in EffectContext ctx)
+        public float Evaluate(in ActionContext ctx)
         {
             float value = Base;
             var scalers = Scalers.OrEmpty();

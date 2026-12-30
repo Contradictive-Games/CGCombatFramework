@@ -11,7 +11,7 @@ namespace CG.CombatFramework
         [SerializeField] private ThresholdComparison comparison = ThresholdComparison.AtOrAbove;
         [SerializeField] private float value = 1f;
 
-        public bool Evaluate(in EffectContext ctx)
+        public bool Evaluate(in ActionContext ctx)
         {
             var unit = ctx.GetUnit(subject);
             if(unit == null || stat == null) return false;

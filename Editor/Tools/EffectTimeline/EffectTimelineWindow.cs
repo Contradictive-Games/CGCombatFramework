@@ -194,7 +194,7 @@ namespace CG.CombatFramework.Editor
             }
             if(settings.Effect == null)
             {
-                Empty("Pick a status effect", "The timeline applies it to a sandbox host and plays it out tick by tick, with real behaviors and payloads");
+                Empty("Pick a status effect", "The timeline applies it to a sandbox host and plays it out tick by tick, with real behaviors and actions");
                 runBar.Idle("Nothing to simulate yet. Pick a status effect on the left");
                 return;
             }

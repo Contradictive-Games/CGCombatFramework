@@ -2,13 +2,13 @@ using UnityEngine;
 
 namespace CG.CombatFramework
 {
-    public enum FallOffFrom { Attacker, QueryOrigin }
+    public enum FallOffFrom { Attacker, TargetingOrigin }
 
     [System.Serializable, TypeMenu("Distance Falloff")]
-    [BlockInfo("Full value up to Start, falling to Minimum (a share of the value) at End. Measures from the attacker, or from the query origin such as a blast center.", Example = "Grenade: full damage within 1m, 25% at 4m")]
+    [BlockInfo("Full value up to Start, falling to Minimum (a share of the value) at End. Measures from the attacker, or from the targeting origin such as a blast center.", Example = "Grenade: full damage within 1m, 25% at 4m")]
     public sealed class DistanceFalloffScaler : IValueScaler
     {
-        [SerializeField, Tooltip("Attacker: from source unit pos (guns) \nQuery Origin: from where query started (blast's center, projectile's launch, chain's first target)")]
+        [SerializeField, Tooltip("Attacker: from source unit pos (guns) \nTargeting Origin: from where targeting started (blast's center, projectile's launch, chain's first target)")]
         private FallOffFrom measureFrom = FallOffFrom.Attacker;
         [SerializeField, Min(0f), Tooltip("Full value up to this distance")] 
         private float start = 2f;
@@ -17,10 +17,10 @@ namespace CG.CombatFramework
         [SerializeField, Range(0f, 1f), Tooltip("Minimum % damage multiplier. 0.25f = does 25% of the damage")] 
         private float minimum = 0.25f;
 
-        public float Apply(float value, in EffectContext ctx)
+        public float Apply(float value, in ActionContext ctx)
         {
             float distance;
-            if(measureFrom == FallOffFrom.QueryOrigin) distance = ctx.Hit.Distance;
+            if(measureFrom == FallOffFrom.TargetingOrigin) distance = ctx.Hit.Distance;
             else
             {
                 var source = ctx.SourceUnit;

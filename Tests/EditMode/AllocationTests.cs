@@ -104,25 +104,25 @@ namespace CG.CombatFramework.Tests
             var attacker = Unit("Attacker");
             var target = Unit("Target");
             var pipeline = TestRecipes.FullPipeline(assets, target);
-            var request = new DamageRequest(40f, null, new EffectContext(attacker, null, target), DamageFlags.None);
+            var request = new DamageRequest(40f, null, new ActionContext(attacker, null, target), DamageFlags.None);
             pipeline.Run(in request, target);
             Assert.That(() => { pipeline.Run(in request, target); }, Is.Not.AllocatingGCMemory());
         }
 
         [Test]
-        public void FirableLoadout_Tick()
+        public void AbilityLoadout_Tick()
         {
             var owner = Unit("Owner");
-            var loadout = owner.AddUnitComponent<FirableLoadout>();
-            var definition = assets.Make<FirableDefinition>();
+            var loadout = owner.AddUnitComponent<AbilityLoadout>();
+            var definition = assets.Make<AbilityDefinition>();
             definition.Gates = new IFireGate[] { TestRecipes.Cooldown(0.1f), TestRecipes.Charges(2, 1f) };
-            for (int i = 0; i < 3; i++) loadout.Equip(assets.Make<FirableSlot>(), definition);
+            for (int i = 0; i < 3; i++) loadout.Equip(assets.Make<AbilitySlot>(), definition);
             loadout.Tick(0.1f);
             Assert.That(() => loadout.Tick(0.1f), Is.Not.AllocatingGCMemory());
         }
 
         [Test]
-        public void Firable_HeldFullAutoWithResourceCost()
+        public void Ability_HeldFullAutoWithResourceCost()
         {
             var owner = Unit("Owner");
             var mana = assets.Make<ResourceType>("Mana");
@@ -130,32 +130,32 @@ namespace CG.CombatFramework.Tests
             owner.Add(resources);
             resources.Add(mana, 1e9f, 1e9f);
             var cost = TestRecipes.Configure(new ResourceCostGate(), ("resource", mana));
-            var definition = assets.Make<FirableDefinition>();
+            var definition = assets.Make<AbilityDefinition>();
             definition.Mode = new FullAutoFire();
             definition.Gates = new IFireGate[] { cost };
-            definition.Emissions = new IEmission[] { new CountingEmission() };
-            var firable = new Firable(definition, owner);
-            firable.Press();
-            firable.Tick(0.1f);
-            Assert.That(() => firable.Tick(0.1f), Is.Not.AllocatingGCMemory());
+            definition.Deliveries = new IDelivery[] { new CountingDelivery() };
+            var ability = new Ability(definition, owner);
+            ability.Press();
+            ability.Tick(0.1f);
+            Assert.That(() => ability.Tick(0.1f), Is.Not.AllocatingGCMemory());
         }
 
         [Test]
-        public void Firable_TickAndFire()
+        public void Ability_TickAndFire()
         {
-            var definition = assets.Make<FirableDefinition>();
+            var definition = assets.Make<AbilityDefinition>();
             definition.Gates = new IFireGate[] { TestRecipes.Cooldown(0.1f) };
-            definition.Emissions = new IEmission[] { new CountingEmission() };
-            var firable = new Firable(definition, Unit("Owner"));
+            definition.Deliveries = new IDelivery[] { new CountingDelivery() };
+            var ability = new Ability(definition, Unit("Owner"));
             for (int i = 0; i < 2; i++)
             {
-                firable.Tick(0.2f);
-                firable.Press();
+                ability.Tick(0.2f);
+                ability.Press();
             }
             Assert.That(() =>
             {
-                firable.Tick(0.2f);
-                firable.Press();
+                ability.Tick(0.2f);
+                ability.Press();
             }, Is.Not.AllocatingGCMemory());
         }
 
@@ -170,7 +170,7 @@ namespace CG.CombatFramework.Tests
                 var effect = assets.Effect($"Effect {i}", duration: 0f, tickInterval: 0.05f, behaviors: new IStatusEffectBehavior[]
                 {
                     TestRecipes.Modifier(speed, -0.01f, StatModifierType.PercentAdd),
-                    TestRecipes.OnTick(new CountingPayload())
+                    TestRecipes.OnTick(new CountingAction())
                 });
                 effects.Apply(effect, host);
             }
@@ -207,22 +207,22 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test]
-        public void Firable_PhaseChangesRaisingToAListener()
+        public void Ability_PhaseChangesRaisingToAListener()
         {
             var owner = Unit("Owner");
             owner.Events.Subscribe<FiringPhaseChangedEvent>(OnPhase);
-            var definition = assets.Make<FirableDefinition>();
+            var definition = assets.Make<AbilityDefinition>();
             definition.Mode = new FullAutoFire();
-            definition.Emissions = new IEmission[] { new CountingEmission() };
-            var firable = new Firable(definition, owner);
-            firable.Press();
-            firable.Tick(0.1f);
-            firable.Release();
+            definition.Deliveries = new IDelivery[] { new CountingDelivery() };
+            var ability = new Ability(definition, owner);
+            ability.Press();
+            ability.Tick(0.1f);
+            ability.Release();
             Assert.That(() =>
             {
-                firable.Press();
-                firable.Tick(0.1f);
-                firable.Release();
+                ability.Press();
+                ability.Tick(0.1f);
+                ability.Release();
             }, Is.Not.AllocatingGCMemory());
         }
     }

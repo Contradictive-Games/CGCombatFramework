@@ -75,7 +75,7 @@ namespace CG.CombatFramework.Editor
 
         private static readonly HashSet<string> glyphs = new(StringComparer.OrdinalIgnoreCase)
         {
-            "payload", "emission", "query", "condition", "scaler", "gate", "firemode", "damagestep", "regen", "behavior", "trigger",
+            "action", "delivery", "targeting", "condition", "scaler", "gate", "firemode", "damagestep", "regen", "behavior", "trigger",
             "unit", "tag", "faction", "stat", "resource", "damage", "pipeline", "slot", "profile", "modifier", "test", "other", "data"
         };
 

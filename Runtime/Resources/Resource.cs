@@ -66,24 +66,24 @@ namespace CG.CombatFramework
 
         void IStatListener.OnStatChanged(in StatChangedEvent evt) => HandleMaxChanged();
 
-        public float Add(float amount, ChangeReason reason, in EffectContext ctx = default)
+        public float Add(float amount, ChangeReason reason, in ActionContext ctx = default)
         {
             return amount <= 0f ? 0f : Apply(Mathf.Min(Current + amount, Max), reason, in ctx);
         }
 
-        public float Remove(float amount, ChangeReason reason, in EffectContext ctx = default)
+        public float Remove(float amount, ChangeReason reason, in ActionContext ctx = default)
         {
             return amount <= 0f ? 0f : -Apply(Mathf.Max(Current - amount, 0f), reason, in ctx);
         }
 
-        public bool TrySpend(float amount, in EffectContext ctx = default)
+        public bool TrySpend(float amount, in ActionContext ctx = default)
         {
             if(amount < 0f || Current < amount) return false;
             Remove(amount, ChangeReason.Spend, in ctx);
             return true;
         }
 
-        public void Set(float value, ChangeReason reason = ChangeReason.Set, in EffectContext ctx = default)
+        public void Set(float value, ChangeReason reason = ChangeReason.Set, in ActionContext ctx = default)
         {
             Apply(Mathf.Clamp(value, 0f, Max), reason, in ctx);
         }
@@ -113,7 +113,7 @@ namespace CG.CombatFramework
         internal void StopRegen() => SetRegenerating(false);
 
 
-        private float Apply(float newValue, ChangeReason reason, in EffectContext ctx)
+        private float Apply(float newValue, ChangeReason reason, in ActionContext ctx)
         {
             float old = Current;
             if(Mathf.Approximately(old, newValue)) return 0f;
@@ -130,7 +130,7 @@ namespace CG.CombatFramework
             return newValue - old;
         }
 
-        private void Announce(float old, float newValue, float max, ChangeReason reason, in EffectContext ctx, bool depleted, bool filled)
+        private void Announce(float old, float newValue, float max, ChangeReason reason, in ActionContext ctx, bool depleted, bool filled)
         {
             var change = new ResourceChange(ctx.SourceUnit, this, old, newValue, max, reason);
             var changed = new ResourceChangedEvent(owner, in change);

@@ -57,8 +57,8 @@ namespace CG.CombatFramework.Tests
             var ticks = new ManualTickSource();
             CombatServices.TickSource = ticks;
             ticks.Step(5f);
-            var probe = new CountingPayload();
-            CombatScheduler.Schedule(1f, new IPayload[] { probe }, new EffectContext(null, null));
+            var probe = new CountingAction();
+            CombatScheduler.Schedule(1f, new IAction[] { probe }, new ActionContext(null, null));
 
             ticks.Step(0.9f);
             Assert.AreEqual(0, probe.Count);

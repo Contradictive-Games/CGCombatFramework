@@ -115,7 +115,7 @@ namespace CG.CombatFramework.Tests
         private static readonly Type[] given =
         {
             typeof(QuestDefinition), typeof(CharacterDefinition), typeof(ElderDefinition), typeof(LoreDefinition), typeof(Place), typeof(SoundBank),
-            typeof(Skill), typeof(BlankGroup), typeof(Almanac), typeof(Wrapper<>), typeof(NotADefinition), typeof(FirableDefinition), typeof(QuestDefinition), null
+            typeof(Skill), typeof(BlankGroup), typeof(Almanac), typeof(Wrapper<>), typeof(NotADefinition), typeof(AbilityDefinition), typeof(QuestDefinition), null
         };
 
         private static readonly Type[] ordered =
@@ -125,8 +125,8 @@ namespace CG.CombatFramework.Tests
 
         private static readonly string[] builtIns =
         {
-            "Units", "Firables", "Status Effects", "Damage Pipelines", "Stat Profiles", "Stat Types", "Resource Types", "Damage Types", "Stat Modifiers",
-            "Tags", "Factions", "Firable Slots"
+            "Units", "Abilities", "Status Effects", "Damage Pipelines", "Stat Profiles", "Stat Types", "Resource Types", "Damage Types", "Stat Modifiers",
+            "Tags", "Factions", "Ability Slots"
         };
 
         private readonly List<Object> made = new();
@@ -172,7 +172,7 @@ namespace CG.CombatFramework.Tests
             Assert.That(types, Has.No.Member(typeof(LoreDefinition)));
             Assert.That(types, Has.No.Member(typeof(Wrapper<>)));
             Assert.That(types, Has.No.Member(typeof(NotADefinition)));
-            Assert.That(types.Count(t => t == typeof(FirableDefinition)), Is.EqualTo(1));
+            Assert.That(types.Count(t => t == typeof(AbilityDefinition)), Is.EqualTo(1));
         }
 
         [Test]
@@ -219,8 +219,8 @@ namespace CG.CombatFramework.Tests
             Assert.That(roots.Select(n => n.Category.Title), Is.EqualTo(new[] { "Everything", "Combat", "Ranked", "Other" }));
             Assert.That(Titles(roots[1]), Is.EqualTo(new[]
             {
-                "Units", "Firables", "Status Effects", "Damage Pipelines", "Stat Profiles", "Stat Types", "Resource Types", "Damage Types", "Wounds", "Stat Modifiers",
-                "Tags", "Factions", "Firable Slots", "Armory"
+                "Units", "Abilities", "Status Effects", "Damage Pipelines", "Stat Profiles", "Stat Types", "Resource Types", "Damage Types", "Wounds", "Stat Modifiers",
+                "Tags", "Factions", "Ability Slots", "Armory"
             }));
             Assert.That(Titles(roots[2]), Is.EqualTo(new[] { "Zebras", "Apples", "Mangos" }));
             Assert.That(Titles(roots[3]), Is.EqualTo(new[] { "Firsts" }));
@@ -233,8 +233,8 @@ namespace CG.CombatFramework.Tests
 
             Assert.That(titles, Is.EqualTo(new[]
             {
-                "Everything", "Firsts", "Units", "Firables", "Status Effects", "Damage Pipelines", "Stat Profiles", "Stat Types", "Resource Types", "Damage Types", "Wounds",
-                "Stat Modifiers", "Tags", "Factions", "Firable Slots", "Zebras", "Apples", "Armory", "Mangos"
+                "Everything", "Firsts", "Units", "Abilities", "Status Effects", "Damage Pipelines", "Stat Profiles", "Stat Types", "Resource Types", "Damage Types", "Wounds",
+                "Stat Modifiers", "Tags", "Factions", "Ability Slots", "Zebras", "Apples", "Armory", "Mangos"
             }));
         }
 
@@ -369,29 +369,29 @@ namespace CG.CombatFramework.Tests
             Assert.That(DatabaseCatalog.StyleOf(typeof(Faction)), Is.EqualTo("cg-kind-faction"));
             Assert.That(DatabaseCatalog.StyleOf(typeof(QuestDefinition)), Is.EqualTo(DatabaseCatalog.k_Definition));
             Assert.That(DatabaseCatalog.OrderOf(typeof(Unit)), Is.EqualTo(-120));
-            Assert.That(DatabaseCatalog.OrderOf(typeof(FirableSlot)), Is.EqualTo(-10));
+            Assert.That(DatabaseCatalog.OrderOf(typeof(AbilitySlot)), Is.EqualTo(-10));
             Assert.That(DatabaseCatalog.OrderOf(typeof(QuestDefinition)), Is.EqualTo(0));
         }
 
         [Test]
         public void StudioKinds_TakePluralTitlesFromTheAttributeAndSingularNamesFromTheType()
         {
-            Assert.That(StudioKinds.All.Select(k => k.Title), Is.EqualTo(new[] { "Firables", "Status Effects", "Damage Pipelines" }));
-            Assert.That(StudioKinds.All.Select(k => k.Singular), Is.EqualTo(new[] { "Firable", "Status Effect", "Damage Pipeline" }));
+            Assert.That(StudioKinds.All.Select(k => k.Title), Is.EqualTo(new[] { "Abilities", "Status Effects", "Damage Pipelines" }));
+            Assert.That(StudioKinds.All.Select(k => k.Singular), Is.EqualTo(new[] { "Ability", "Status Effect", "Damage Pipeline" }));
         }
 
         [Test]
         public void AssetDescriptionOf_ReadsADescriptionFieldTrimmed()
         {
-            var firable = Track(ScriptableObject.CreateInstance<FirableDefinition>());
-            firable.Description = " Fires twice ";
+            var ability = Track(ScriptableObject.CreateInstance<AbilityDefinition>());
+            ability.Description = " Fires twice ";
             var blank = Track(ScriptableObject.CreateInstance<StatType>());
             blank.Description = "   ";
             var child = Track(ScriptableObject.CreateInstance<NotedChild>());
             var hidden = Track(ScriptableObject.CreateInstance<Unserialized>());
             var faction = Track(ScriptableObject.CreateInstance<Faction>());
 
-            Assert.That(DatabaseCatalog.AssetDescriptionOf(firable), Is.EqualTo("Fires twice"));
+            Assert.That(DatabaseCatalog.AssetDescriptionOf(ability), Is.EqualTo("Fires twice"));
             Assert.That(DatabaseCatalog.AssetDescriptionOf(blank), Is.Null);
             Assert.That(child.Raw, Is.EqualTo("  Kept on the base  "));
             Assert.That(DatabaseCatalog.AssetDescriptionOf(child), Is.EqualTo("Kept on the base"));

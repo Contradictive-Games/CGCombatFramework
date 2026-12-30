@@ -24,7 +24,7 @@ namespace CG.CombatFramework
         {
             if(effect == null) return;
             var host = owner.Host;
-            var ctx = new EffectContext(host, owner.Definition, host, default, owner.Power, owner.Stacks);
+            var ctx = new ActionContext(host, owner.Definition, host, default, owner.Power, owner.Stacks);
             bool want = conditions.All(in ctx);
             bool has = Granted.TryGetValue(owner, out var handle) && handle.IsValid;
 

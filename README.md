@@ -12,7 +12,7 @@ Build weapons, abilities, and status effects in the inspector.
 ## Highlights
 
 - **Everything is built in the inspector.** Build anything with a variety of combinations to suit whatever you need.
-- **Many built-in building blocks.** 18 payloads, 7 query types, 14 conditions, 9 value scalers, 10 damage steps, 5 firing modes, 5 resource regen rules, multiple status effects and triggers.
+- **Many built-in building blocks.** 18 actions, 7 targeting types, 14 conditions, 9 value scalers, 10 damage steps, 5 firing modes, 5 resource regen rules, multiple status effects and triggers.
 - **Easy to add custom types.** Implement one interface and add a single attribute to be able to choose your custom types in the inspector.
 - **Zero garbage on hot paths.** Per frame, enforced by allocation tests that fail the test run.
 - **Many automated tests.** EditMode tests, PlayMode tests, and performance suites.
@@ -35,7 +35,7 @@ Build weapons, abilities, and status effects in the inspector.
     - [Status Effect Examples](#status-effects)
 - [Editor Tools](#editor-tools)
 - [Custom Implementations](#custom-implementations)
-    - [Custom Payload](#custom-payload-granting-gold)
+    - [Custom Action](#custom-action-granting-gold)
     - [Custom Damage Step](#custom-damage-step-backstab)
     - [Custom Trigger](#custom-trigger-ondash)
     - [More Extension Points](#other-extension-points)
@@ -116,12 +116,12 @@ Most of a definition is made of strategies picked from dropdowns in the inspecto
 
 | Strategy   | Explanation                                  | Examples                                                                                                                              |
 | ---------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Fire Mode  | How a `Firable` converts a press into firing | Semi auto, burst firing, channeled spell casts, Charged spell casts                                                                   |
+| Fire Mode  | How a `Ability` converts a press into firing | Semi auto, burst firing, channeled spell casts, Charged spell casts                                                                   |
 | Gate       | If it can fire and what will it cost         | Cooldowns (spell cooldowns, fire rates), ammo counts, resource costs (mana cost), charges, conditions                                 |
-| Emission   | What will come out                           | A projectile, random, delayed                                                                                                         |
-| Query      | Who will be hit                              | Frontal cones, raycasts, area of effects, wide box slashes, everyone, chain lightning                                                 |
+| Delivery   | What will come out                           | A hit, projectile, random, delayed                                                                                                    |
+| Targeting  | Who will be hit                              | Frontal cones, raycasts, area of effects, wide box slashes, everyone, chain lightning                                                 |
 | Conditions | What must pass to do X                       | Has tags (immune tag, poison tag), hit zones (headshots, weak points), Resource threshold (under x% health)                           |
-| Payloads   | What is going to happen to whoever is hit    | Deal damage, heal, apply status effects, knockback, consume stacks                                                                    |
+| Actions   | What is going to happen to whoever is hit    | Deal damage, heal, apply status effects, knockback, consume stacks                                                                    |
 | Scaler     | How big the final number is                  | Stat scalers (crit damage), power (charged attacks being higher at higher charge %), distance falloff (weaker near edge of explosion) |
 
 Every gate is checked before anything is 'paid'. So an empty magazine can never waste a cooldown.
@@ -136,7 +136,7 @@ Each unit's health runs incoming damage through an ordered list of steps defined
 
 ### Status Effects and Triggers
 
-A status effect is a timed bundle of effects. Effects are very powerful and can perform a lot of different things. Adding tags, stat modifiers, payloads. This can handle different use cases like class passive effects, elite affixes, burns, stuns, item bonuses, buffs, debuffs, HoTs, etc. Effects are stackable through refresh, adding duration, and independent stacks. Effects can stack per caster and are pooled.
+A status effect is a timed bundle of effects. Effects are very powerful and can perform a lot of different things. Adding tags, stat modifiers, actions. This can handle different use cases like class passive effects, elite affixes, burns, stuns, item bonuses, buffs, debuffs, HoTs, etc. Effects are stackable through refresh, adding duration, and independent stacks. Effects can stack per caster and are pooled.
 
 **Triggers** are behaviors that listen to host's event bus (the unit 'hosting' the effect) while the effect is active.
 
@@ -146,7 +146,7 @@ A status effect is a timed bundle of effects. Effects are very powerful and can 
 
 Every unit comes equipped with an individual event bus. There is additionally one global event bus. Events are readonly structs that implement `ICombatEvent`, passed by reference to prevent any allocations. `GameEvents.Raise(unit, evt)` sends an event to the unit's bus and the global bus; `GameEvents.RaiseGlobal(evt)` is for events with no unit, like `PauseChangedEvent`.
 
-Every event's first field is `Unit`, the unit whose bus it was raised on. The other unit involved is `Source` (who caused it) or `Target` (who it was done to), so a `DamageReceivedEvent` has `Unit` (the victim) and `Source` (the attacker), and the matching `DamageDealtEvent` has `Unit` (the attacker) and `Target` (the victim). Firable events carry the runtime `Firable` (its asset is `Firable.Definition`), and status effect events carry the `StatusEffectInstance`. Those instances are pooled, so read what you need inside the handler instead of keeping them.
+Every event's first field is `Unit`, the unit whose bus it was raised on. The other unit involved is `Source` (who caused it) or `Target` (who it was done to), so a `DamageReceivedEvent` has `Unit` (the victim) and `Source` (the attacker), and the matching `DamageDealtEvent` has `Unit` (the attacker) and `Target` (the victim). Ability events carry the runtime `Ability` (its asset is `Ability.Definition`), and status effect events carry the `StatusEffectInstance`. Those instances are pooled, so read what you need inside the handler instead of keeping them.
 
 Handlers run in the order they subscribed. A handler that throws is logged once as an `EventHandlerException` and the others still run, so a broken view can't stop a hit from landing. In the editor and development builds, a unit warns when it despawns with more handlers on its bus than at its last despawn, which is how a subscription that's never removed shows up on pooled units. Subscribing or unsubscribing during a raise takes effect from the next raise. Keep your handler in a field (`handler ??= OnDamaged`), so subscribing doesn't allocate and unsubscribing finds the same handler.
 
@@ -219,29 +219,29 @@ Everything lives under `Tools/CG Combat Framework`, and every window has a `Tool
 
 | Tool          | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Combat Studio   | One window with tabs for units, firables, status effects and damage pipelines. Firables, effects and pipelines are edited as an outline and detail view, with templates, search by building block, drag to reorder, copy and paste blocks, and keyboard shortcuts. Double clicking one of these assets opens it here. The Units tab is an overview of every unit prefab with problem checks and one click fixes, plus a wizard that makes a unit prefab from an archetype (Player, Enemy, Boss, Destructible, Summon, Training Dummy or Blank). Missing stat, resource and slot types are created for you |
+| Combat Studio   | One window with tabs for units, abilities, status effects and damage pipelines. Abilities, effects and pipelines are edited as an outline and detail view, with templates, search by building block, drag to reorder, copy and paste blocks, and keyboard shortcuts. Double clicking one of these assets opens it here. The Units tab is an overview of every unit prefab with problem checks and one click fixes, plus a wizard that makes a unit prefab from an archetype (Player, Enemy, Boss, Destructible, Summon, Training Dummy or Blank). Missing stat, resource and slot types are created for you |
 | Pipeline Tester | Runs a hit through a damage pipeline between two sandbox units and shows each step's numbers. Turn steps off, drag them into a new order, see the spread over many random hits, and try every order of the steps to see how much order matters                                                                                                                                                                                                                                                                                                                                                            |
 | Database        | Every definition, pipeline and unit in the project, in collapsible category sections, as a grid or a sortable list with column toggles. It has a Name / ID / File toggle, duplicate ID warnings and a details panel                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Combat Doctor   | Easily find and fix issues with assets using the package                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Usage Finder    | Find any blocks being used by asset/script reference, or by block type and easily search and find any unused assets                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Firable Lab     | Edit, modify, and view stats of any `Firable`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Ability Lab     | Edit, modify, and view stats of any `Ability`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Effect Timeline | Edit, modify, and view stats of any `StatusEffect`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Combat Monitor  | View realtime events and actions in Play Mode. Additionally hurt, heal, test any effect, or add Tags to any Unit that is active in the world                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Faction Matrix  | View a Matrix of all Faction assets, easily edit faction relations                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Tag Tree        | Look at tags and their parents within a hierarchical view                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Range Gizmos    | See a preview of any Firable's `Query`, whether its a raycast, sphere, cone, etc                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Range Gizmos    | See a preview of any Ability's `Targeting`, whether its a raycast, sphere, cone, etc                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Unit Inspectors | See realtime stats and information on any Unit's components                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 ## Custom Implementations
 
 Every dropdown in the package lists every class that implements its interface, in any assembly including your own. All you have to do is implement the interface, mark the class as `Serializable` and add a `TypeMenu({context_menu_path_goes_here})` attribute. Optionally add a `BlockInfo` attribute to explain what it does; the Combat Studio shows it when the block is selected, and inspectors show it as a tooltip. It can also give the block its own color and icon (see [Block Looks](#block-looks)).
 
-### Custom Payload (granting gold)
+### Custom Action (granting gold)
 
-The `IPayload` interface looks like:
+The `IAction` interface looks like:
 
 ```csharp
-public interface IPayload { public void Apply(in EffectContext ctx); }
+public interface IAction { public void Apply(in ActionContext ctx); }
 ```
 
 ```csharp
@@ -250,12 +250,12 @@ using UnityEngine;
 
 [System.Serializable, TypeMenu("Economy/Grant Gold")]
 [BlockInfo("Gives gold to the subject's wallet.", Example = "Owner: 5 gold per kill, credited to the player for their turret's kills")]
-public sealed class GrantGoldPayload : IPayload
+public sealed class GrantGoldAction : IAction
 {
     [SerializeField, Tooltip("Owner = the source's top owner, so summons and turrets pay the player")] private Subject subject = Subject.Owner;
     [SerializeField] private ScalableValue amount = new(5f);
 
-    public void Apply(in EffectContext ctx)
+    public void Apply(in ActionContext ctx)
     {
         var unit = ctx.GetUnit(subject);
         if(unit == null || !unit.TryGet<Wallet>(out var wallet)) return;
@@ -265,7 +265,7 @@ public sealed class GrantGoldPayload : IPayload
 
 ```
 
-Select this payload in an OnKill trigger of an item. `Wallet` = your component.
+Select this action in an OnKill trigger of an item. `Wallet` = your component.
 
 ### Custom Damage Step (backstab)
 
@@ -328,7 +328,7 @@ GameEvents.Raise(unit, new DashedEvent(unit, start, transform.position));
 
 
 [Serializable, TypeMenu("Triggers/On Dash")]
-[BlockInfo("Runs payloads when the host dashes. Other is the host, Amount is the dash distance.", Example = "Afterimage: gain 10% move speed for 2s after each dash")]
+[BlockInfo("Runs actions when the host dashes. Other is the host, Amount is the dash distance.", Example = "Afterimage: gain 10% move speed for 2s after each dash")]
 public sealed class OnDashTrigger : TriggerBehavior<DashedEvent> 
 {
     [SerializeField, Min(0f)] private float minimumDistance;
@@ -342,7 +342,7 @@ public sealed class OnDashTrigger : TriggerBehavior<DashedEvent>
 }
 ```
 
-The `Amount` reaches a `TriggeredAmount` scaler, so a payload could scale with the dash distance.
+The `Amount` reaches a `TriggeredAmount` scaler, so an action could scale with the dash distance.
 
 ### Other Extension Points
 
@@ -350,13 +350,13 @@ The `Amount` reaches a `TriggeredAmount` scaler, so a payload could scale with t
 | ----------------------- | ----------------------------------------------------- |
 | `IFireMode`             | A new firing type                                     |
 | `IFireGate`             | A new cost for firing                                 |
-| `IHitQuery`             | A new shape to check for enemies                      |
+| `ITargeting`             | A new shape to check for enemies                      |
 | `ICondition`            | Any yes/no check                                      |
 | `IValueScaler`          | Any number transformation                             |
 | `IStatusEffectBehavior` | Anything that an effect can do over its lifetime      |
 | `IRegenRule`            | How a resource will refill (or decay)                 |
 | `IUnitComponent`        | A new unit component with spawn/despawn/binding hooks |
-| `IEmission`             | A new behavior when a firable successfully fires      |
+| `IDelivery`             | A new behavior when an ability successfully fires      |
 | `IDamageStep`           | A new calculation to be done on damage                |
 | `IArrivalSequence`/`IDepartureSequence` | A sequence to happen when a unit arrives/leaves |
 | `IUnitView`             | A component that binds to a Unit (and likely displays info) |
@@ -380,8 +380,8 @@ The built-in parts and definitions use the same attributes. `Group`, `Color` and
 Every `MonoBehaviour` that implements `IUnitComponent` is a custom part. It shows in a Custom Parts section under the built-in parts in the Combat Studio's unit overview, the Unit inspector and the unit wizard, where it can be added and removed like the built-in ones. `[UnitPart]` names and groups it and also turns a behaviour that isn't an `IUnitComponent` into a part.
 
 ```csharp
-[UnitPart("Turret Brain", Description = "Fires at the nearest hostile", Group = "AI", Color = "#F78166", Icon = "query")]
-[RequireComponent(typeof(FirableLoadout), typeof(TransformAimProvider))]
+[UnitPart("Turret Brain", Description = "Fires at the nearest hostile", Group = "AI", Color = "#F78166", Icon = "targeting")]
+[RequireComponent(typeof(AbilityLoadout), typeof(TransformAimProvider))]
 public sealed class TurretBrain : MonoBehaviour, IUnitComponent, ITickable
 {
     private IUnit owner;
@@ -449,7 +449,7 @@ An icon is one string, tried in this order:
 | An asset path             | `"Assets/Lore/Icons/Book.svg"`  | The asset in its own colors: an SVG imported as a UI Toolkit Vector Image, a sprite or a texture |
 | A Unity editor icon name  | `"TextAsset Icon"`              | Unity's own icon                                                                          |
 
-The glyph names are `payload`, `emission`, `query`, `condition`, `scaler`, `gate`, `firemode`, `damagestep`, `regen`, `behavior`, `trigger`, `unit`, `tag`, `faction`, `stat`, `resource`, `damage`, `pipeline`, `slot`, `profile`, `modifier`, `test`, `data` and `other`.
+The glyph names are `action`, `delivery`, `targeting`, `condition`, `scaler`, `gate`, `firemode`, `damagestep`, `regen`, `behavior`, `trigger`, `unit`, `tag`, `faction`, `stat`, `resource`, `damage`, `pipeline`, `slot`, `profile`, `modifier`, `test`, `data` and `other`.
 
 A string that matches none of these, or path data that doesn't parse, falls back to the default icon with a console warning.
 
@@ -628,8 +628,8 @@ A unit only ticks components that are also an `IUnitComponent` and sit on the un
 ```csharp
 public sealed class TurretBrain : MonoBehaviour, IUnitComponent, ITickable
 {
-    [SerializeField] private FirableSlot weapon;
-    private FirableLoadout loadout;
+    [SerializeField] private AbilitySlot weapon;
+    private AbilityLoadout loadout;
     private TransformAimProvider aim;
 
     public void Initialize(IUnit owner)
@@ -652,9 +652,9 @@ public sealed class TurretBrain : MonoBehaviour, IUnitComponent, ITickable
 - **Per asset visuals.** Use `IDefinitionData` and create options for StatusEffectVisuals (for particles like poison clouds, bleeding), WeaponVisuals (for weapon model, sounds, muzzle flash, reloading sounds, etc)
 
 ```csharp
-[System.Serializable, TypeMenu("Presentation/Firable Sounds")]
-[BlockInfo("Sounds for this firable", Example = "Rifle: Rifle shot")]
-public sealed class FirableSounds : IDefinitionData
+[System.Serializable, TypeMenu("Presentation/Ability Sounds")]
+[BlockInfo("Sounds for this ability", Example = "Rifle: Rifle shot")]
+public sealed class AbilitySounds : IDefinitionData
 {
     public AudioClip FireSound;
 }
@@ -663,7 +663,7 @@ public sealed class FirableSounds : IDefinitionData
 private void OnFired(in FiredEvent evt)
 {
     //Generally good to cache, instead of getting this every single time its fired
-    if(evt.Firable.Definition.TryGetData(out FirableSounds sounds) && sounds.FireSound != null) audioSource.PlayOneShot(sounds.FireSound);
+    if(evt.Ability.Definition.TryGetData(out AbilitySounds sounds) && sounds.FireSound != null) audioSource.PlayOneShot(sounds.FireSound);
 }
 ```
 
@@ -675,7 +675,7 @@ Adding `System.Serializable`, `TypeMenu` and `BlockInfo` attributes are all a gr
 
 **Composition > inheritance**. There is no single monolith Unit component that handles all sorts of things (health, weapons, status effects). Units are instead built through adding multiple components/capabilities. Every component lookup goes through a `TryGet<T>`, a per-type slot index in a cached array.
 
-**Strategy Pattern**. Using `[SerializeReference]` allows for the strategy pattern to be extremely useful for designing everything in the inspector. Add your own custom Conditions, Payloads, Queries, etc and all you have to do is select that option in the dropdown of the item's ScriptableObject.
+**Strategy Pattern**. Using `[SerializeReference]` allows for the strategy pattern to be extremely useful for designing everything in the inspector. Add your own custom Conditions, Actions, Targeting, etc and all you have to do is select that option in the dropdown of the item's ScriptableObject.
 
 **Handles for pooled objects**. `UnitHandle` and the versioned `StatusEffectHandle` know when a target's life has ended, so a reference held across a despawn can't hit whoever reuses that pooled object. This does require an extra ID check on every resolve, but is otherwise very useful to use.
 
@@ -683,13 +683,13 @@ Adding `System.Serializable`, `TypeMenu` and `BlockInfo` attributes are all a gr
 
 **One tick source.** Combat time comes from a swappable `ITickSource`. That single hook gives the ability for combat-only pauses, fixed-step ticking, delayed effects that pause correctly, and deterministic tests. `CombatServices.Time` is the combat clock in seconds. It moves to whichever tick source is assigned and advances once per tick, so a tickable that runs before it in the same tick reads the previous value.
 
-**Measured with performance tests.** An allocation test found a real problem with a hot path that was using a `List.Sort` with a comparer in area queries. Adding performance tests allows me to ensure better performance/design standards.
+**Measured with performance tests.** An allocation test found a real problem with a hot path that was using a `List.Sort` with a comparer in area targeting. Adding performance tests allows me to ensure better performance/design standards.
 
 ---
 
 ## Performance
 
-All per-frame hot paths are covered by allocation tests that fail if they do allocate. This includes ticking, firing, damage pipeline, area queries, projectile flights.
+All per-frame hot paths are covered by allocation tests that fail if they do allocate. This includes ticking, firing, damage pipeline, area targeting, projectile flights.
 
 Units, projectiles, and status effects, hit collections are all pooled.
 
@@ -709,7 +709,7 @@ Each system has a profiler marker (`CG.Combat.*`).
 
 | Suite       | Tests | Covers                                                                                                          |
 | ----------- | ----- | --------------------------------------------------------------------------------------------------------------- |
-| EditMode    | ~396  | Stats, resources, regen, firables, gates, damage pipeline, status effects, triggers, value scalers, allocations |
+| EditMode    | ~396  | Stats, resources, regen, abilities, gates, damage pipeline, status effects, triggers, value scalers, allocations |
 | PlayMode    | ~82   | Spawning, pooling, handles, real physics queries, projectiles, combat flows                                     |
 | Performance | ~24   | Benchmarks per system and whole frames                                                                          |
 
@@ -724,7 +724,7 @@ Each system has a profiler marker (`CG.Combat.*`).
     - [ ] Combat sandbox simulation (to show all systems interacting)
 - [ ] Better homing projectile targeting
 - [x] Editor tooling
-    - [x] Firable preview
+    - [x] Ability preview
     - [x] Damage pipeline debugger (Pipeline Tester)
 
 ## Known Limitations

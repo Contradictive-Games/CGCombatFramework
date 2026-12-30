@@ -54,7 +54,7 @@ namespace CG.CombatFramework.Editor
             header.AddToClassList("cg-range-overlay__header");
             var status = CombatEditorStyles.Text(null, "cg-range-overlay__status");
             header.Add(status);
-            var showAll = CombatTools.Small("Show All", () => RangeGizmos.ShowAll(), "Unhide every firable on every unit and clear every Solo");
+            var showAll = CombatTools.Small("Show All", () => RangeGizmos.ShowAll(), "Unhide every ability on every unit and clear every Solo");
             header.Add(showAll);
             header.Add(CombatTools.Small("Turn Off", () => RangeGizmos.SetOn(false), "Stop drawing ranges. Turn them back on from Tools > CG Combat Framework > Range Gizmos or a unit's inspector"));
             root.Add(header);
@@ -64,8 +64,8 @@ namespace CG.CombatFramework.Editor
             var aim = Choice("Aim", aims, RangeGizmos.k_Aim, "Unit Aim uses the unit's aim provider or forward. Mouse aims where the cursor points");
             root.Add(aim);
 
-            var soloField = new ObjectField("Solo") { objectType = typeof(FirableDefinition), allowSceneObjects = false, tooltip = "Draw only this firable from each unit, even if it isn't equipped. Clear it to show the whole loadout" };
-            soloField.RegisterValueChangedCallback(evt => RangeGizmos.SetSolo(evt.newValue as FirableDefinition));
+            var soloField = new ObjectField("Solo") { objectType = typeof(AbilityDefinition), allowSceneObjects = false, tooltip = "Draw only this ability from each unit, even if it isn't equipped. Clear it to show the whole loadout" };
+            soloField.RegisterValueChangedCallback(evt => RangeGizmos.SetSolo(evt.newValue as AbilityDefinition));
             root.Add(soloField);
 
             var toggles = new List<(Toggle toggle, string key, bool fallback)>
@@ -80,7 +80,7 @@ namespace CG.CombatFramework.Editor
             {
                 root.Add(toggle);
             }
-            root.Add(CombatEditorStyles.Text("Select units in the scene. Hide or solo single firables from a unit's Firable Loadout inspector", "cg-note"));
+            root.Add(CombatEditorStyles.Text("Select units in the scene. Hide or solo single abilities from a unit's Ability Loadout inspector", "cg-note"));
 
             void Sync()
             {

@@ -5,9 +5,9 @@ namespace CG.CombatFramework
         public readonly float Amount;
         public readonly DamageType Type;
         public readonly DamageFlags Flags;
-        public readonly EffectContext Context;
+        public readonly ActionContext Context;
 
-        public DamageRequest(float amount, DamageType type, in EffectContext ctx, DamageFlags flags)
+        public DamageRequest(float amount, DamageType type, in ActionContext ctx, DamageFlags flags)
         {
             Amount = amount;
             Type = type;

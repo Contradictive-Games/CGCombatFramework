@@ -126,7 +126,7 @@ namespace CG.CombatFramework.Editor
             return result;
         }
 
-        public HealResult ApplyHeal(float amount, in EffectContext ctx)
+        public HealResult ApplyHeal(float amount, in ActionContext ctx)
         {
             if(IsDead || resource == null) return HealResult.Ignored();
             float healed = resource.Add(amount, ChangeReason.Heal, ctx);
@@ -136,14 +136,14 @@ namespace CG.CombatFramework.Editor
             return result;
         }
 
-        public void Kill(in EffectContext ctx)
+        public void Kill(in ActionContext ctx)
         {
             if(IsDead || resource == null) return;
             resource.Set(0f, ChangeReason.Damage, in ctx);
             Die(new DeathInfo(owner, ctx.SourceUnit, in ctx, null));
         }
 
-        public void Revive(float normalized = 1f, in EffectContext ctx = default)
+        public void Revive(float normalized = 1f, in ActionContext ctx = default)
         {
             if(!IsDead || resource == null) return;
             IsDead = false;
@@ -194,7 +194,7 @@ namespace CG.CombatFramework.Editor
             var previousRandom = CombatServices.Random;
             var ticks = new ManualTickSource();
             if(tickField != null) CombatServices.TickSource = ticks;
-            else report.Notes.Add("Delay payloads can't run here, so anything delayed is skipped");
+            else report.Notes.Add("Delay actions can't run here, so anything delayed is skipped");
             CombatServices.Random = new TesterRandom(RollMode.Random, settings.Seed);
 
             var host = new SandboxUnit("Host", ulong.MaxValue - 10);
@@ -402,7 +402,7 @@ namespace CG.CombatFramework.Editor
 
         private static void Hit(SandboxUnit from, SandboxUnit to, SandboxHealth health, float amount, EffectReport report, float time, bool outgoing)
         {
-            var context = new EffectContext(from, null, to);
+            var context = new ActionContext(from, null, to);
             report.Events.Add(new EffectEvent { Time = time, Kind = EffectEventKind.Hit, Text = outgoing ? $"Host hits the source for {amount:0.##}" : $"Source hits the host for {amount:0.##}", OnSource = outgoing });
             health.ApplyDamage(new DamageRequest(amount, null, in context, DamageFlags.None));
         }

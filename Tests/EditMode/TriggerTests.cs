@@ -9,7 +9,7 @@ namespace CG.CombatFramework.Tests
         private FakeUnit enemy;
         private FakeHealth health;
         private StatusEffectsComponent effects;
-        private CountingPayload probe;
+        private CountingAction probe;
 
         [SetUp]
         public void SetUp()
@@ -20,7 +20,7 @@ namespace CG.CombatFramework.Tests
             health = new FakeHealth(50f) { Owner = host };
             host.Add(health);
             effects = host.AddUnitComponent<StatusEffectsComponent>();
-            probe = new CountingPayload();
+            probe = new CountingAction();
         }
 
         [TearDown]
@@ -36,14 +36,14 @@ namespace CG.CombatFramework.Tests
 
         private OnDamageDealtTrigger OnHit(params (string field, object value)[] settings)
         {
-            var trigger = TestRecipes.Configure(new OnDamageDealtTrigger(), ("payloads", new IPayload[] { probe }));
+            var trigger = TestRecipes.Configure(new OnDamageDealtTrigger(), ("actions", new IAction[] { probe }));
             foreach (var (field, value) in settings) TestAssets.Set(trigger, field, value);
             return trigger;
         }
 
         private DamageResult Result(float amount, HitResult result = HitResult.Hit, int procDepth = 0, DamageFlags flags = DamageFlags.None)
         {
-            var ctx = new EffectContext(host, null, enemy, default, 1f, 1, procDepth);
+            var ctx = new ActionContext(host, null, enemy, default, 1f, 1, procDepth);
             var request = new DamageRequest(amount, null, in ctx, flags);
             return new DamageResult(in request, result, result == HitResult.Hit ? amount : 0f, 0f, 0f, false, false);
         }
@@ -120,7 +120,7 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void OnDamageTaken_Avoided_FiresOnlyForEvades()
         {
-            Wear(TestRecipes.Configure(new OnDamageTakenTrigger(), ("when", TakenWhen.Avoided), ("payloads", new IPayload[] { probe })));
+            Wear(TestRecipes.Configure(new OnDamageTakenTrigger(), ("when", TakenWhen.Avoided), ("actions", new IAction[] { probe })));
             host.Events.Raise(new DamageReceivedEvent(host, enemy, Result(20f)));
             Assert.AreEqual(0, probe.Count);
             host.Events.Raise(new DamageReceivedEvent(host, enemy, Result(20f, HitResult.Evaded)));
@@ -131,9 +131,9 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void Lifesteal_HealsAShareOfTheDamage()
         {
-            var heal = TestRecipes.Configure(new HealPayload(), ("subject", Subject.Source),
+            var heal = TestRecipes.Configure(new HealAction(), ("subject", Subject.Source),
                 ("amount", new ScalableValue(0.25f) { Scalers = new IValueScaler[] { new TriggeredAmountScaler() } }));
-            Wear(TestRecipes.Configure(new OnDamageDealtTrigger(), ("payloads", new IPayload[] { heal })));
+            Wear(TestRecipes.Configure(new OnDamageDealtTrigger(), ("actions", new IAction[] { heal })));
 
             Dealt(20f);
             Assert.AreEqual(55f, health.Current, 0.001f, "a quarter of the 20 dealt");

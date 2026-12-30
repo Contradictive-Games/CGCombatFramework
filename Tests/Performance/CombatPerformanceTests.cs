@@ -23,7 +23,7 @@ namespace CG.CombatFramework.Tests
             using var attacker = new FakeUnit("Attacker");
             using var target = new FakeUnit("Target");
             var pipeline = TestRecipes.FullPipeline(assets, target);
-            var request = new DamageRequest(40f, null, new EffectContext(attacker, null, target), DamageFlags.None);
+            var request = new DamageRequest(40f, null, new ActionContext(attacker, null, target), DamageFlags.None);
 
             Measure.Method(() => pipeline.Run(in request, target))
                 .SampleGroup(new SampleGroup("Combat Peformance", SampleUnit.Microsecond))
@@ -34,7 +34,7 @@ namespace CG.CombatFramework.Tests
                 .Run();
         }
 
-        /// <summary>A nova among 200 units: overlap, resolve, sort, filter, about 20 payloads.</summary>
+        /// <summary>A nova among 200 units: overlap, resolve, sort, filter, about 20 actions.</summary>
         [Test, Performance]
         public void SphereDelivery_AmongTwoHundredUnits()
         {
@@ -44,11 +44,11 @@ namespace CG.CombatFramework.Tests
             for (int i = 0; i < 200; i++) world.Spawn(enemy, new Vector3((i % 20 - 10) * 2f, 0f, (i / 20 - 5) * 2f));
             world.SyncPhysics();
 
-            var delivery = TestRecipes.Deliver(TestRecipes.Sphere(5f, QueryCenter.Source),
-                new IPayload[] { new CountingPayload() }, TestRecipes.Relation());
+            var delivery = TestRecipes.Hit(TestRecipes.Sphere(5f, OriginPoint.Source),
+                new IAction[] { new CountingAction() }, TestRecipes.Relation());
             var ctx = DeliveryContext.FromUnit(player, null);
 
-            Measure.Method(() => delivery.Emit(in ctx))
+            Measure.Method(() => delivery.Deliver(in ctx))
                 .SampleGroup(new SampleGroup("Combat Peformance", SampleUnit.Microsecond))
                 .WarmupCount(5)
                 .MeasurementCount(20)
@@ -67,11 +67,11 @@ namespace CG.CombatFramework.Tests
             for (int i = 0; i < 200; i++) world.Spawn(enemy, new Vector3((i % 20 - 10) * 2f, 0f, (i / 20 - 5) * 2f));
             world.SyncPhysics();
 
-            var delivery = TestRecipes.Deliver(TestRecipes.Sphere(60f, QueryCenter.Source),
-                new IPayload[] { new CountingPayload() }, TestRecipes.Relation());
+            var delivery = TestRecipes.Hit(TestRecipes.Sphere(60f, OriginPoint.Source),
+                new IAction[] { new CountingAction() }, TestRecipes.Relation());
             var ctx = DeliveryContext.FromUnit(player, null);
 
-            Measure.Method(() => delivery.Emit(in ctx))
+            Measure.Method(() => delivery.Deliver(in ctx))
                 .SampleGroup(new SampleGroup("Combat Peformance", SampleUnit.Microsecond))
                 .WarmupCount(5)
                 .MeasurementCount(20)
@@ -87,7 +87,7 @@ namespace CG.CombatFramework.Tests
             world = new TestWorld();
             var player = world.Spawn(world.CreateTemplate("Player"));
             world.SyncPhysics();
-            var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 20f, new CountingEmission());
+            var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 20f, new CountingDelivery());
             TestAssets.Set(gun, "spreadDegrees", 45f);
             TestAssets.Set(gun, "lifetime", 60f);
             var volley = TestRecipes.Repeat(100, gun);
@@ -98,7 +98,7 @@ namespace CG.CombatFramework.Tests
                 .SampleGroup(new SampleGroup("Combat Peformance", SampleUnit.Microsecond))
                 .SetUp(() =>
                 {
-                    volley.Emit(in ctx);
+                    volley.Deliver(in ctx);
                     world.Ticks.Run(0.1f);
                 })
                 .CleanUp(ProjectilePool.ReleaseAll)
@@ -115,7 +115,7 @@ namespace CG.CombatFramework.Tests
             world = new TestWorld();
             var player = world.Spawn(world.CreateTemplate("Player"));
             world.SyncPhysics();
-            var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 20f, new CountingEmission());
+            var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 20f, new CountingDelivery());
             TestAssets.Set(gun, "spreadDegrees", 45f);
             TestAssets.Set(gun, "lifetime", 60f);
             var volley = TestRecipes.Repeat(100, gun);
@@ -124,7 +124,7 @@ namespace CG.CombatFramework.Tests
 
             Measure.Method(() => world.Ticks.Step(1f / 60f))
                 .SampleGroup(new SampleGroup("Combat Peformance", SampleUnit.Microsecond))
-                .SetUp(() => volley.Emit(in ctx))
+                .SetUp(() => volley.Deliver(in ctx))
                 .CleanUp(ProjectilePool.ReleaseAll)
                 .WarmupCount(3)
                 .MeasurementCount(20)

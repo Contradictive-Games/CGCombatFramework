@@ -27,7 +27,7 @@ namespace CG.CombatFramework
 
         internal StatusEffectInstance(){ }
 
-        public EffectContext CreateContext() => new(SourceUnit, Definition, Host, default, Power, Stacks);
+        public ActionContext CreateContext() => new(SourceUnit, Definition, Host, default, Power, Stacks);
 
         internal void Begin(StatusEffectDefinition definition, IUnit host, IUnit source, int stacks, float power)
         {

@@ -46,9 +46,9 @@ namespace CG.CombatFramework.Editor
     [Serializable]
     internal sealed class LoadoutSpec
     {
-        public FirableSlot Slot;
+        public AbilitySlot Slot;
         public string SlotName;
-        public FirableDefinition Firable;
+        public AbilityDefinition Ability;
 
         public string Label => Slot != null ? StudioKinds.NameOf(Slot) : SlotName;
         public bool IsNew => Slot == null && !string.IsNullOrWhiteSpace(SlotName);
@@ -75,7 +75,7 @@ namespace CG.CombatFramework.Editor
         public bool SpawnOnStart = true;
         public BodyShape Body = BodyShape.Capsule;
         public GameObject Model;
-        [Tooltip("Gives the body a collider so queries and projectiles can hit it")]
+        [Tooltip("Gives the body a collider so targeting and projectiles can hit it")]
         public bool Collider = true;
 
         public ProfileMode Profile;
@@ -236,7 +236,7 @@ namespace CG.CombatFramework.Editor
     {
         public override VisualElement CreatePropertyGUI(SerializedProperty property)
         {
-            return SpecFields.NamedRow(property, "Slot", "SlotName", "New slot name", "Firable");
+            return SpecFields.NamedRow(property, "Slot", "SlotName", "New slot name", "Ability");
         }
     }
 
@@ -256,10 +256,10 @@ namespace CG.CombatFramework.Editor
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label) => InlineFields.Row(position, property, "Type", "BaseValue");
     }
 
-    [CustomPropertyDrawer(typeof(FirableLoadout.SlotEntry))]
+    [CustomPropertyDrawer(typeof(AbilityLoadout.SlotEntry))]
     internal sealed class SlotEntryDrawer : PropertyDrawer
     {
-        public override VisualElement CreatePropertyGUI(SerializedProperty property) => InlineFields.Row(property, "Slot", "Firable");
-        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label) => InlineFields.Row(position, property, "Slot", "Firable");
+        public override VisualElement CreatePropertyGUI(SerializedProperty property) => InlineFields.Row(property, "Slot", "Ability");
+        public override void OnGUI(Rect position, SerializedProperty property, GUIContent label) => InlineFields.Row(position, property, "Slot", "Ability");
     }
 }

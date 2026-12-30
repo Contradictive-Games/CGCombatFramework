@@ -8,70 +8,70 @@ namespace CG.CombatFramework.Editor
     {
         private const BindingFlags k_Fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-        public static readonly StudioTemplate[] Firables =
+        public static readonly StudioTemplate[] Abilities =
         {
-            new StudioTemplate("Pistol", asset => Firable(asset, new SemiAutoFire(),
+            new StudioTemplate("Pistol", asset => Ability(asset, new SemiAutoFire(),
                 Gates(Cooldown(0.25f), Ammo(12, 1.2f)),
-                Emit(Hostile(Raycast(40f, 0f), Damage(12f))))),
+                Deliver(Hostile(Raycast(40f, 0f), Damage(12f))))),
 
-            new StudioTemplate("Assault Rifle", asset => Firable(asset, new FullAutoFire(),
+            new StudioTemplate("Assault Rifle", asset => Ability(asset, new FullAutoFire(),
                 Gates(Cooldown(0.1f), Ammo(30, 2f)),
-                Emit(Hostile(Raycast(60f, 2f), Damage(8f))))),
+                Deliver(Hostile(Raycast(60f, 2f), Damage(8f))))),
 
-            new StudioTemplate("Burst Rifle", asset => Firable(asset, Make<BurstFire>(("shots", 3), ("interval", 0.08f)),
+            new StudioTemplate("Burst Rifle", asset => Ability(asset, Make<BurstFire>(("shots", 3), ("interval", 0.08f)),
                 Gates(Cooldown(0.45f), Ammo(24, 2f)),
-                Emit(Hostile(Raycast(50f, 1f), Damage(9f))))),
+                Deliver(Hostile(Raycast(50f, 1f), Damage(9f))))),
 
-            new StudioTemplate("Shotgun", asset => Firable(asset, new SemiAutoFire(),
+            new StudioTemplate("Shotgun", asset => Ability(asset, new SemiAutoFire(),
                 Gates(Cooldown(0.8f), Ammo(6, 2.2f)),
-                Emit(Make<RepeatEmission>(("count", 8), ("emissions", Emit(Hostile(Raycast(18f, 8f), Damage(6f, DamageFlags.None, new DistanceFalloffScaler())))))))),
+                Deliver(Make<RepeatDelivery>(("count", 8), ("deliveries", Deliver(Hostile(Raycast(18f, 8f), Damage(6f, DamageFlags.None, new DistanceFalloffScaler())))))))),
 
-            new StudioTemplate("Grenade Launcher", asset => Firable(asset, new SemiAutoFire(),
+            new StudioTemplate("Grenade Launcher", asset => Ability(asset, new SemiAutoFire(),
                 Gates(Cooldown(1f), Ammo(4, 2.5f)),
-                Emit(Make<ProjectileEmission>(
+                Deliver(Make<ProjectileDelivery>(
                     ("speed", 16f),
                     ("lifetime", 4f),
                     ("gravity", 9.81f),
                     ("arcToAimPoint", true),
-                    ("onStop", Emit(Hostile(Make<SphereQuery>(("radius", 4f)), Damage(35f, DamageFlags.None, Falloff(1f, 4f))))))))),
+                    ("onStop", Deliver(Hostile(Make<SphereTargeting>(("radius", 4f)), Damage(35f, DamageFlags.None, Falloff(1f, 4f))))))))),
 
-            new StudioTemplate("Melee Swing", asset => Firable(asset, new SemiAutoFire(),
+            new StudioTemplate("Melee Swing", asset => Ability(asset, new SemiAutoFire(),
                 Gates(Cooldown(0.6f)),
-                Emit(Hostile(Make<ConeQuery>(("angle", 100f), ("range", 2.5f)), Damage(20f), Make<KnockbackPayload>(("force", new ScalableValue(6f))))))),
+                Deliver(Hostile(Make<ConeTargeting>(("angle", 100f), ("range", 2.5f)), Damage(20f), Make<KnockbackAction>(("force", new ScalableValue(6f))))))),
 
-            new StudioTemplate("Heal", asset => Firable(asset, new SemiAutoFire(),
+            new StudioTemplate("Heal", asset => Ability(asset, new SemiAutoFire(),
                 Gates(Cooldown(4f), Make<ResourceCostGate>(("cost", new ScalableValue(25f)))),
-                Emit(Deliver(Make<UnitQuery>(("subject", Subject.Source)), Make<HealPayload>(("amount", new ScalableValue(30f))))))),
+                Deliver(Hit(Make<UnitTargeting>(("subject", Subject.Source)), Make<HealAction>(("amount", new ScalableValue(30f))))))),
 
-            new StudioTemplate("Channel Beam", asset => Firable(asset, Make<ChannelFire>(("pulseInterval", 0.2f), ("maxDuration", 3f)),
+            new StudioTemplate("Channel Beam", asset => Ability(asset, Make<ChannelFire>(("pulseInterval", 0.2f), ("maxDuration", 3f)),
                 Gates(Cooldown(5f)),
-                Emit(Hostile(Raycast(20f, 0f), Damage(4f)))))
+                Deliver(Hostile(Raycast(20f, 0f), Damage(4f)))))
         };
 
         public static readonly StudioTemplate[] Effects =
         {
             new StudioTemplate("Damage Over Time", asset => Effect(asset, 5f, 1f, EffectStackingMode.Refresh, 1,
-                When(PayloadEvent.Tick, Damage(4f, DamageFlags.Periodic)))),
+                When(ActionEvent.Tick, Damage(4f, DamageFlags.Periodic)))),
 
             new StudioTemplate("Stacking Poison", asset => Effect(asset, 6f, 1f, EffectStackingMode.Independent, 5,
-                When(PayloadEvent.Tick, Damage(2f, DamageFlags.Periodic, new StacksScaler())))),
+                When(ActionEvent.Tick, Damage(2f, DamageFlags.Periodic, new StacksScaler())))),
 
             new StudioTemplate("Regeneration", asset => Effect(asset, 10f, 1f, EffectStackingMode.Refresh, 1,
-                When(PayloadEvent.Tick, Make<HealPayload>(("amount", new ScalableValue(5f)))))),
+                When(ActionEvent.Tick, Make<HealAction>(("amount", new ScalableValue(5f)))))),
 
             new StudioTemplate("Stat Buff", asset => Effect(asset, 8f, 0f, EffectStackingMode.Refresh, 1,
                 new StatModifiersBehavior())),
 
             new StudioTemplate("Delayed Explosion", asset => Effect(asset, 3f, 0f, EffectStackingMode.Refresh, 1,
-                When(PayloadEvent.Expired, Make<EmitAtPayload>(
-                    ("emitFrom", EmitFrom.Target),
-                    ("emissions", Emit(Hostile(Make<SphereQuery>(("radius", 4f)), Damage(30f)))))))),
+                When(ActionEvent.Expired, Make<DeliverAction>(
+                    ("deliverFrom", DeliverFrom.Target),
+                    ("deliveries", Deliver(Hostile(Make<SphereTargeting>(("radius", 4f)), Damage(30f)))))))),
 
             new StudioTemplate("Thorns", asset => Effect(asset, 0f, 0f, EffectStackingMode.Refresh, 1,
-                Make<OnDamageTakenTrigger>(("payloads", Then(Damage(5f)))))),
+                Make<OnDamageTakenTrigger>(("actions", Then(Damage(5f)))))),
 
             new StudioTemplate("Lifesteal", asset => Effect(asset, 0f, 0f, EffectStackingMode.Refresh, 1,
-                Make<OnDamageDealtTrigger>(("payloads", Then(Make<HealPayload>(
+                Make<OnDamageDealtTrigger>(("actions", Then(Make<HealAction>(
                     ("subject", Subject.Source),
                     ("amount", new ScalableValue(0.2f) { Scalers = new IValueScaler[] { new TriggeredAmountScaler() } }))))))),
         };
@@ -96,12 +96,12 @@ namespace CG.CombatFramework.Editor
                 new MinimumDamageStep()))
         };
 
-        private static void Firable(ScriptableObject asset, IFireMode mode, IFireGate[] gates, IEmission[] emissions)
+        private static void Ability(ScriptableObject asset, IFireMode mode, IFireGate[] gates, IDelivery[] deliveries)
         {
-            var firable = (FirableDefinition)asset;
-            firable.Mode = mode;
-            firable.Gates = gates;
-            firable.Emissions = emissions;
+            var ability = (AbilityDefinition)asset;
+            ability.Mode = mode;
+            ability.Gates = gates;
+            ability.Deliveries = deliveries;
         }
 
         private static void Effect(ScriptableObject asset, float duration, float tickInterval, EffectStackingMode stacking, int maxStacks, params IStatusEffectBehavior[] behaviors)
@@ -117,32 +117,32 @@ namespace CG.CombatFramework.Editor
         private static void Pipeline(ScriptableObject asset, params IDamageStep[] steps) => ((DamagePipeline)asset).Steps = steps;
 
         private static IFireGate[] Gates(params IFireGate[] gates) => gates;
-        private static IEmission[] Emit(params IEmission[] emissions) => emissions;
-        private static IPayload[] Then(params IPayload[] payloads) => payloads;
+        private static IDelivery[] Deliver(params IDelivery[] deliveries) => deliveries;
+        private static IAction[] Then(params IAction[] actions) => actions;
 
         private static CooldownGate Cooldown(float seconds) => Make<CooldownGate>(("seconds", seconds));
         private static AmmoGate Ammo(int magazine, float reload) => Make<AmmoGate>(("magazineSize", magazine), ("reloadSeconds", reload));
-        private static RaycastQuery Raycast(float range, float spread) => Make<RaycastQuery>(("range", range), ("spreadDegrees", spread));
-        private static PayloadsBehavior When(PayloadEvent when, params IPayload[] payloads) => Make<PayloadsBehavior>(("when", when), ("payloads", payloads));
+        private static RaycastTargeting Raycast(float range, float spread) => Make<RaycastTargeting>(("range", range), ("spreadDegrees", spread));
+        private static ActionsBehavior When(ActionEvent when, params IAction[] actions) => Make<ActionsBehavior>(("when", when), ("actions", actions));
 
         private static DistanceFalloffScaler Falloff(float start, float end)
         {
-            return Make<DistanceFalloffScaler>(("measureFrom", FallOffFrom.QueryOrigin), ("start", start), ("end", end));
+            return Make<DistanceFalloffScaler>(("measureFrom", FallOffFrom.TargetingOrigin), ("start", start), ("end", end));
         }
 
-        private static DamagePayload Damage(float amount, DamageFlags flags = DamageFlags.None, params IValueScaler[] scalers)
+        private static DamageAction Damage(float amount, DamageFlags flags = DamageFlags.None, params IValueScaler[] scalers)
         {
-            return Make<DamagePayload>(("amount", new ScalableValue(amount) { Scalers = scalers }), ("flags", flags));
+            return Make<DamageAction>(("amount", new ScalableValue(amount) { Scalers = scalers }), ("flags", flags));
         }
 
-        private static Delivery Hostile(IHitQuery query, params IPayload[] payloads)
+        private static HitDelivery Hostile(ITargeting targeting, params IAction[] actions)
         {
-            return Make<Delivery>(("query", query), ("filters", new ICondition[] { new RelationCondition() }), ("payloads", payloads));
+            return Make<HitDelivery>(("targeting", targeting), ("filters", new ICondition[] { new RelationCondition() }), ("actions", actions));
         }
 
-        private static Delivery Deliver(IHitQuery query, params IPayload[] payloads)
+        private static HitDelivery Hit(ITargeting targeting, params IAction[] actions)
         {
-            return Make<Delivery>(("query", query), ("payloads", payloads));
+            return Make<HitDelivery>(("targeting", targeting), ("actions", actions));
         }
 
         internal static T Make<T>(params (string field, object value)[] values) where T : new()

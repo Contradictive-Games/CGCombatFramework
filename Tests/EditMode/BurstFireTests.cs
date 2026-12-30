@@ -6,14 +6,14 @@ namespace CG.CombatFramework.Tests
     {
         private TestAssets assets;
         private FakeUnit owner;
-        private CountingEmission shots;
+        private CountingDelivery shots;
 
         [SetUp]
         public void SetUp()
         {
             assets = new TestAssets();
             owner = new FakeUnit("Owner");
-            shots = new CountingEmission();
+            shots = new CountingDelivery();
         }
 
         [TearDown]
@@ -23,39 +23,39 @@ namespace CG.CombatFramework.Tests
             assets.Dispose();
         }
 
-        private Firable Make(int shotCount, float interval, params IFireGate[] gates)
+        private Ability Make(int shotCount, float interval, params IFireGate[] gates)
         {
-            var definition = assets.Make<FirableDefinition>();
+            var definition = assets.Make<AbilityDefinition>();
             definition.Mode = TestRecipes.Configure(new BurstFire(), ("shots", shotCount), ("interval", interval));
             definition.Gates = gates;
-            definition.Emissions = new IEmission[] { shots };
-            return new Firable(definition, owner);
+            definition.Deliveries = new IDelivery[] { shots };
+            return new Ability(definition, owner);
         }
 
         [Test]
         public void Shots_AreSpacedByTheInterval()
         {
-            var firable = Make(3, 0.25f);
-            firable.Press();
+            var ability = Make(3, 0.25f);
+            ability.Press();
             Assert.AreEqual(1, shots.Count, "first shot on press");
-            firable.Tick(0.125f);
+            ability.Tick(0.125f);
             Assert.AreEqual(1, shots.Count, "half an interval: nothing yet");
-            firable.Tick(0.125f);
+            ability.Tick(0.125f);
             Assert.AreEqual(2, shots.Count);
-            firable.Tick(0.25f);
+            ability.Tick(0.25f);
             Assert.AreEqual(3, shots.Count);
-            firable.Tick(1f);
+            ability.Tick(1f);
             Assert.AreEqual(3, shots.Count, "the burst is over");
-            Assert.AreEqual(FiringPhase.Idle, firable.Phase);
+            Assert.AreEqual(FiringPhase.Idle, ability.Phase);
         }
 
         [Test]
         public void ABurst_PaysItsGatesOnce()
         {
-            var firable = Make(3, 0.25f, TestRecipes.Ammo(10));
-            firable.Press();
-            firable.Tick(1f);
-            Assert.IsTrue(firable.TryGetGate<IReloadable>(out var magazine));
+            var ability = Make(3, 0.25f, TestRecipes.Ammo(10));
+            ability.Press();
+            ability.Tick(1f);
+            Assert.IsTrue(ability.TryGetGate<IReloadable>(out var magazine));
             Assert.AreEqual(3, shots.Count);
             Assert.AreEqual(9, magazine.Current);
         }
@@ -63,9 +63,9 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void ALongFrame_FiresTheShotsItOwesTogether()
         {
-            var firable = Make(3, 0.25f);
-            firable.Press();
-            firable.Tick(0.6f); // more than two intervals in one update
+            var ability = Make(3, 0.25f);
+            ability.Press();
+            ability.Tick(0.6f); // more than two intervals in one update
             Assert.AreEqual(3, shots.Count);
         }
     }

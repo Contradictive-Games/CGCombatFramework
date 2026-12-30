@@ -271,7 +271,7 @@
     background-color: rgba(76, 141, 246, 0.25);
 }
 
-.cg-firable-lab__compare {
+.cg-ability-lab__compare {
     flex-grow: 1;
     padding: 6px 8px;
 }

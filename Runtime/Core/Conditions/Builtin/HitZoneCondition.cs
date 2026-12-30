@@ -9,7 +9,7 @@ namespace CG.CombatFramework
         [SerializeField, Tooltip("Hitbox's zone tag or parent of it")]
         private CombatTag zoneTag;
 
-        public bool Evaluate(in EffectContext ctx)
+        public bool Evaluate(in ActionContext ctx)
         {
             var hitbox = ctx.Hit.Hitbox;
             return hitbox != null && hitbox.Zone != null && zoneTag != null && hitbox.Zone.IsOrDescendedFrom(zoneTag);

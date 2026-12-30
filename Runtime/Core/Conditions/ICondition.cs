@@ -4,6 +4,6 @@ namespace CG.CombatFramework
 {
     public interface ICondition
     {
-        public bool Evaluate(in EffectContext ctx);
+        public bool Evaluate(in ActionContext ctx);
     }
 }

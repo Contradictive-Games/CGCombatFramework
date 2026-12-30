@@ -22,7 +22,7 @@ namespace CG.CombatFramework.Editor
 
         private static readonly Type[] blockBases =
         {
-            typeof(IPayload), typeof(IEmission), typeof(IHitQuery), typeof(ICondition), typeof(IValueScaler),
+            typeof(IAction), typeof(IDelivery), typeof(ITargeting), typeof(ICondition), typeof(IValueScaler),
             typeof(IFireGate), typeof(IFireMode), typeof(IDamageStep), typeof(IRegenRule), typeof(IStatusEffectBehavior)
         };
 

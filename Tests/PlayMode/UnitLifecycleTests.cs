@@ -111,23 +111,23 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test]
-        public void DespawnPayload_SendsTheSubjectBackToItsPool()
+        public void DespawnAction_SendsTheSubjectBackToItsPool()
         {
             var template = world.CreateTemplate();
             var totem = world.Spawn(template);
-            new DespawnPayload().Apply(new EffectContext(null, null, totem));
+            new DespawnAction().Apply(new ActionContext(null, null, totem));
             Assert.IsFalse(totem.IsSpawned);
             Assert.AreEqual(0, CombatServices.Units.Count);
             Assert.AreSame(totem, world.Spawn(template), "pooled, not destroyed");
         }
 
         [Test]
-        public void SpawnUnitPayload_SpawnsAtTheTarget_OwnedByTheSource()
+        public void SpawnUnitAction_SpawnsAtTheTarget_OwnedByTheSource()
         {
             var player = world.Spawn(world.CreateTemplate("Player", faction: world.Players));
             var enemy = world.Spawn(world.CreateTemplate("Enemy", faction: world.Enemies), new Vector3(4f, 0f, 2f));
             var turret = world.CreateTemplate("Turret");
-            TestRecipes.Configure(new SpawnUnitPayload(), ("prefab", turret)).Apply(new EffectContext(player, null, enemy));
+            TestRecipes.Configure(new SpawnUnitAction(), ("prefab", turret)).Apply(new ActionContext(player, null, enemy));
 
             IUnit spawned = null;
             foreach (var unit in CombatServices.Units.All)

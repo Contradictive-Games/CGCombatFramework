@@ -10,7 +10,7 @@ namespace CG.CombatFramework
         [SerializeField] private Subject subject = Subject.Target;
         [SerializeField] private CombatTag tag;
 
-        public bool Evaluate(in EffectContext ctx)
+        public bool Evaluate(in ActionContext ctx)
         {
             var who = ctx.GetUnit(subject);
             bool has = who != null && who.Tags.Has(tag);

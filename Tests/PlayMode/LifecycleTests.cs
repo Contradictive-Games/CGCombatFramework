@@ -39,7 +39,7 @@ namespace CG.CombatFramework.Tests
 
         private static DamageRequest Hit(IUnit source, IUnit target, float amount)
         {
-            var ctx = new EffectContext(source, null, target);
+            var ctx = new ActionContext(source, null, target);
             return new DamageRequest(amount, null, in ctx, DamageFlags.None);
         }
 
@@ -54,16 +54,16 @@ namespace CG.CombatFramework.Tests
             events.Subscribe<UnitReleasedEvent>((in UnitReleasedEvent e) => log.Add("released"));
         }
 
-        private static List<IUnit> Query(IHitQuery query, IUnit source, IUnit target = null)
+        private static List<IUnit> FindTargets(ITargeting targeting, IUnit source, IUnit target = null)
         {
-            var effect = new EffectContext(source, null, target);
+            var effect = new ActionContext(source, null, target);
             Vector3 origin = source.Transform.position;
             var ctx = new DeliveryContext(in effect, origin, Vector3.forward, origin + Vector3.forward * 5f);
             var hits = HitCollector.Rent();
             var found = new List<IUnit>();
             try
             {
-                query.Query(in ctx, hits);
+                targeting.FindTargets(in ctx, hits);
                 for (int i = 0; i < hits.Hits.Count; i++)
                 {
                     found.Add(hits.Hits[i].Unit);
@@ -166,14 +166,14 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test]
-        public void SpawnUnitPayload_PassesItsArrivalTags()
+        public void SpawnUnitAction_PassesItsArrivalTags()
         {
             var dropPod = world.Assets.Tag("Arrival.DropPod");
             var template = Template(arrival: 1f);
             var caster = world.Spawn(world.CreateTemplate("Caster"));
 
-            TestRecipes.Configure(new SpawnUnitPayload(), ("prefab", template), ("arrivalTags", new[] { dropPod }))
-                .Apply(new EffectContext(caster, null, caster));
+            TestRecipes.Configure(new SpawnUnitAction(), ("prefab", template), ("arrivalTags", new[] { dropPod }))
+                .Apply(new ActionContext(caster, null, caster));
 
             IUnit spawned = null;
             foreach (var unit in CombatServices.Units.All)
@@ -345,7 +345,7 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test]
-        public void Queries_SkipADepartingUnit_AndRaycastsPassThroughIt()
+        public void Targeting_SkipsADepartingUnit_AndRaycastsPassThroughIt()
         {
             var departing = world.Spawn(Template(departure: 5f), new Vector3(0f, 0f, 2f));
             var behind = world.Spawn(world.CreateTemplate("Behind"), new Vector3(0f, 0f, 4f));
@@ -353,8 +353,8 @@ namespace CG.CombatFramework.Tests
             world.Spawner.Despawn(departing, DespawnReason.Killed);
             world.SyncPhysics();
 
-            CollectionAssert.AreEqual(new[] { behind }, Query(TestRecipes.Raycast(10f), source));
-            CollectionAssert.AreEqual(new[] { behind }, Query(TestRecipes.Sphere(5f), source));
+            CollectionAssert.AreEqual(new[] { behind }, FindTargets(TestRecipes.Raycast(10f), source));
+            CollectionAssert.AreEqual(new[] { behind }, FindTargets(TestRecipes.Sphere(5f), source));
         }
 
         private Unit Mortal(float delay)
@@ -421,7 +421,7 @@ namespace CG.CombatFramework.Tests
         [TestCase("Unit")]
         [TestCase("Chain")]
         [TestCase("Everyone")]
-        public void Queries_SkipCorpsesByDefault_AndFindThemWhenAsked(string kind)
+        public void Targeting_SkipsCorpsesByDefault_AndFindsThemWhenAsked(string kind)
         {
             var source = world.Spawn(world.CreateTemplate("Source", faction: world.Players));
             var corpse = world.Spawn(world.CreateTemplate("Corpse", faction: world.Enemies), new Vector3(0f, 0f, 2f));
@@ -429,23 +429,23 @@ namespace CG.CombatFramework.Tests
             health.Kill(default);
             world.SyncPhysics();
 
-            Assert.AreEqual(0, Query(Corpses(kind, true), source, corpse).Count, "Ignore Dead is on by default");
-            CollectionAssert.AreEqual(new[] { corpse }, Query(Corpses(kind, false), source, corpse));
+            Assert.AreEqual(0, FindTargets(Corpses(kind, true), source, corpse).Count, "Ignore Dead is on by default");
+            CollectionAssert.AreEqual(new[] { corpse }, FindTargets(Corpses(kind, false), source, corpse));
         }
 
-        private static IHitQuery Corpses(string kind, bool ignoreDead)
+        private static ITargeting Corpses(string kind, bool ignoreDead)
         {
-            IHitQuery query = kind switch
+            ITargeting targeting = kind switch
             {
                 "Sphere" => TestRecipes.Sphere(5f),
-                "Box" => new BoxQuery(),
-                "Cone" => TestRecipes.Configure(new ConeQuery(), ("range", 5f)),
-                "Unit" => new UnitQuery(),
-                "Chain" => new ChainQuery(),
-                _ => new EveryoneQuery()
+                "Box" => new BoxTargeting(),
+                "Cone" => TestRecipes.Configure(new ConeTargeting(), ("range", 5f)),
+                "Unit" => new UnitTargeting(),
+                "Chain" => new ChainTargeting(),
+                _ => new EveryoneTargeting()
             };
-            TestAssets.Set(query, "ignoreDead", ignoreDead);
-            return query;
+            TestAssets.Set(targeting, "ignoreDead", ignoreDead);
+            return targeting;
         }
     }
 }

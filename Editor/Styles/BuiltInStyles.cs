@@ -12,13 +12,13 @@ namespace CG.CombatFramework.Editor
             { typeof(HealthComponent), "cg-kind-damage" },
             { typeof(DespawnOnDeath), "cg-kind-damage" },
             { typeof(StatusEffectsComponent), "cg-kind-effect" },
-            { typeof(FirableLoadout), "cg-kind-firable" },
+            { typeof(AbilityLoadout), "cg-kind-ability" },
             { typeof(UnitViewBinder), "cg-kind-view" },
             { typeof(RigidbodyKnockback), "cg-kind-modifier" },
             { typeof(TransformAimProvider), "cg-kind-aim" },
             { typeof(GroundPlaneAimProvider), "cg-kind-aim" },
             { typeof(Unit), "cg-kind-unit" },
-            { typeof(FirableDefinition), "cg-kind-firable" },
+            { typeof(AbilityDefinition), "cg-kind-ability" },
             { typeof(StatusEffectDefinition), "cg-kind-effect" },
             { typeof(DamagePipeline), "cg-kind-pipeline" },
             { typeof(UnitStatProfile), "cg-kind-profile" },
@@ -28,7 +28,7 @@ namespace CG.CombatFramework.Editor
             { typeof(StatModifierDefinition), "cg-kind-modifier" },
             { typeof(CombatTag), "cg-kind-tag" },
             { typeof(Faction), "cg-kind-faction" },
-            { typeof(FirableSlot), "cg-kind-slot" }
+            { typeof(AbilitySlot), "cg-kind-slot" }
         };
 
         public static IReadOnlyDictionary<Type, string> All => styles;

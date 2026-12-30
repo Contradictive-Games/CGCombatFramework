@@ -199,19 +199,19 @@ namespace CG.CombatFramework.Tests
             Assert.IsTrue(slowHandle.IsValid);
         }
 
-        private (StatusEffectDefinition effect, CountingPayload probe) WithPayloadsOn(string name, PayloadEvent when, float duration = 5f)
+        private (StatusEffectDefinition effect, CountingAction probe) WithActionsOn(string name, ActionEvent when, float duration = 5f)
         {
-            var probe = new CountingPayload();
-            var behavior = TestRecipes.Configure(new PayloadsBehavior(), ("when", when), ("payloads", new IPayload[] { probe }));
+            var probe = new CountingAction();
+            var behavior = TestRecipes.Configure(new ActionsBehavior(), ("when", when), ("actions", new IAction[] { probe }));
             return (assets.Effect(name, duration: duration, behaviors: behavior), probe);
         }
 
         [Test]
-        public void PayloadsBehavior_RunsOnTheEventsItIsGiven()
+        public void ActionsBehavior_RunsOnTheEventsItIsGiven()
         {
-            var (timeBomb, exploded) = WithPayloadsOn("Time Bomb", PayloadEvent.Applied | PayloadEvent.Expired, duration: 1f);
-            var (curse, cleansed) = WithPayloadsOn("Curse", PayloadEvent.Dispelled);
-            var (mark, avenged) = WithPayloadsOn("Mark", PayloadEvent.Died);
+            var (timeBomb, exploded) = WithActionsOn("Time Bomb", ActionEvent.Applied | ActionEvent.Expired, duration: 1f);
+            var (curse, cleansed) = WithActionsOn("Curse", ActionEvent.Dispelled);
+            var (mark, avenged) = WithActionsOn("Mark", ActionEvent.Died);
 
             effects.Apply(timeBomb, caster);
             effects.Apply(curse, caster);
@@ -231,9 +231,9 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test]
-        public void PayloadsBehavior_NeverRunsOnDespawn()
+        public void ActionsBehavior_NeverRunsOnDespawn()
         {
-            var (effect, probe) = WithPayloadsOn("Everything", PayloadEvent.Expired | PayloadEvent.Dispelled | PayloadEvent.Died);
+            var (effect, probe) = WithActionsOn("Everything", ActionEvent.Expired | ActionEvent.Dispelled | ActionEvent.Died);
             effects.Apply(effect, caster);
             host.Despawn();
             Assert.AreEqual(0, probe.Count);

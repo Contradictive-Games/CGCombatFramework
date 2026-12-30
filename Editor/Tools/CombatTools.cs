@@ -22,14 +22,14 @@ namespace CG.CombatFramework.Editor
             StudioWindows.RegisterWindow(CombatDoctorWindow.k_Title, CombatDoctorWindow.Open);
             StudioWindows.RegisterWindow(UsageFinderWindow.k_Title, UsageFinderWindow.Open);
             StudioWindows.RegisterWindow(CombatMonitorWindow.k_Title, CombatMonitorWindow.Open);
-            StudioWindows.RegisterWindow(FirableLabWindow.k_Title, FirableLabWindow.Open);
+            StudioWindows.RegisterWindow(AbilityLabWindow.k_Title, AbilityLabWindow.Open);
             StudioWindows.RegisterWindow(EffectTimelineWindow.k_Title, EffectTimelineWindow.Open);
             StudioWindows.RegisterWindow(FactionMatrixWindow.k_Title, FactionMatrixWindow.Open);
             StudioWindows.RegisterWindow(TagTreeWindow.k_Title, TagTreeWindow.Open);
 
             StudioWindows.RegisterAssetAction("Find Usages", asset => !string.IsNullOrEmpty(AssetDatabase.GetAssetPath(asset)), UsageFinderWindow.Open);
             StudioWindows.RegisterAssetAction("Check with Combat Doctor", asset => CombatDoctorWindow.Covers(asset), CombatDoctorWindow.Open);
-            StudioWindows.RegisterAssetAction("Open in Firable Lab", asset => asset is FirableDefinition, asset => FirableLabWindow.Open((FirableDefinition)asset));
+            StudioWindows.RegisterAssetAction("Open in Ability Lab", asset => asset is AbilityDefinition, asset => AbilityLabWindow.Open((AbilityDefinition)asset));
             StudioWindows.RegisterAssetAction("Open in Effect Timeline", asset => asset is StatusEffectDefinition, asset => EffectTimelineWindow.Open((StatusEffectDefinition)asset));
             StudioWindows.RegisterAssetAction("Show in Tag Tree", asset => asset is CombatTag, asset => TagTreeWindow.Open((CombatTag)asset));
             StudioWindows.RegisterAssetAction("Show in Faction Matrix", asset => asset is Faction, asset => FactionMatrixWindow.Open());

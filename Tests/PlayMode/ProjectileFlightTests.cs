@@ -21,11 +21,11 @@ namespace CG.CombatFramework.Tests
 
         private IUnit Enemy(float z) => world.Spawn(enemyTemplate, new Vector3(0f, 0f, z));
         private static float Health(IUnit unit) => TestWorld.HealthOf(unit);
-        private static Delivery Hurt(float amount) => TestRecipes.Deliver(new UnitQuery(), new IPayload[] { TestRecipes.Damage(amount) });
+        private static HitDelivery Hurt(float amount) => TestRecipes.Hit(new UnitTargeting(), new IAction[] { TestRecipes.Damage(amount) });
 
-        private void Fire(ProjectileEmission gun, float seconds)
+        private void Fire(ProjectileDelivery gun, float seconds)
         {
-            gun.Emit(DeliveryContext.FromUnit(player, null));
+            gun.Deliver(DeliveryContext.FromUnit(player, null));
             world.Ticks.Run(seconds, 1f / 60f);
         }
 
@@ -60,9 +60,9 @@ namespace CG.CombatFramework.Tests
         {
             Enemy(4f);
             world.SyncPhysics();
-            var stops = new CountingEmission();
+            var stops = new CountingDelivery();
             var gun = TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 30f, Hurt(10f));
-            TestAssets.Set(gun, "onStop", new IEmission[] { stops });
+            TestAssets.Set(gun, "onStop", new IDelivery[] { stops });
             TestAssets.Set(gun, "stopAfterLastUnit", stopAfterLastUnit);
 
             Fire(gun, 0.5f);

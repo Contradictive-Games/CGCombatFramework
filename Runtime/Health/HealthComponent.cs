@@ -86,7 +86,7 @@ namespace CG.CombatFramework
             return result;
         }
 
-        public HealResult ApplyHeal(float amount, in EffectContext ctx)
+        public HealResult ApplyHeal(float amount, in ActionContext ctx)
         {
             if (IsDead || resource == null || !owner.IsSpawned) return HealResult.Ignored();
             float healed = resource.Add(amount, ChangeReason.Heal, ctx);
@@ -100,14 +100,14 @@ namespace CG.CombatFramework
         }
 
 
-        public void Kill(in EffectContext ctx)
+        public void Kill(in ActionContext ctx)
         {
             if (IsDead || resource == null) return;
             if (resource.IsDepleted) Die(in ctx, null);
             else resource.Set(0f, ChangeReason.Damage, in ctx);
         }
 
-        public void Revive(float normalized = 1f, in EffectContext ctx = default)
+        public void Revive(float normalized = 1f, in ActionContext ctx = default)
         {
             if (!IsDead || resource == null) return;
             IsDead = false;
@@ -135,7 +135,7 @@ namespace CG.CombatFramework
             Die(in evt.Source, null);
         }
 
-        private void Die(in EffectContext ctx, DamageResult? finalBlow)
+        private void Die(in ActionContext ctx, DamageResult? finalBlow)
         {
             if (IsDead) return;
             IsDead = true;

@@ -33,7 +33,7 @@ namespace CG.CombatFramework.Tests
         {
         }
 
-        [UnitPart("Base Part", Group = "AI", Color = "red", Icon = "query", Hidden = true, Description = "Base", Order = 7)]
+        [UnitPart("Base Part", Group = "AI", Color = "red", Icon = "targeting", Hidden = true, Description = "Base", Order = 7)]
         private class BasePart
         {
         }
@@ -269,7 +269,7 @@ namespace CG.CombatFramework.Tests
 
             var part = Looks.OfPart(typeof(DerivedPart));
             Assert.AreEqual(Color.red, part.Color);
-            Assert.AreEqual("query", part.Icon.Glyph);
+            Assert.AreEqual("targeting", part.Icon.Glyph);
         }
 
         [Test]
@@ -365,7 +365,7 @@ namespace CG.CombatFramework.Tests
             Assert.AreEqual(StyleKeyword.Null, icon.style.backgroundImage.keyword);
 
             icon.SetIcon(k_Texture);
-            icon.SetCategory(BlockCategory.Payload);
+            icon.SetCategory(BlockCategory.Action);
             Assert.AreEqual(StyleKeyword.Null, icon.style.backgroundImage.keyword);
         }
     }

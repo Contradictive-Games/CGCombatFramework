@@ -2,9 +2,9 @@
     --cg-accent: #8B949E;
 }
 
-.cg-payload { --cg-accent: #E5534B; --cg-glyph: "payload"; }
-.cg-emission { --cg-accent: #E8913A; --cg-glyph: "emission"; }
-.cg-query { --cg-accent: #4C8DF6; --cg-glyph: "query"; }
+.cg-action { --cg-accent: #E5534B; --cg-glyph: "action"; }
+.cg-delivery { --cg-accent: #E8913A; --cg-glyph: "delivery"; }
+.cg-targeting { --cg-accent: #4C8DF6; --cg-glyph: "targeting"; }
 .cg-condition { --cg-accent: #A371F7; --cg-glyph: "condition"; }
 .cg-scaler { --cg-accent: #3FB950; --cg-glyph: "scaler"; }
 .cg-gate { --cg-accent: #D29922; --cg-glyph: "gate"; }
@@ -845,7 +845,7 @@
 }
 
 .cg-kind-unit { --cg-accent: #58A6FF; --cg-glyph: "unit"; }
-.cg-kind-firable { --cg-accent: #39C5CF; --cg-glyph: "firemode"; }
+.cg-kind-ability { --cg-accent: #39C5CF; --cg-glyph: "firemode"; }
 .cg-kind-effect { --cg-accent: #6E7BF2; --cg-glyph: "behavior"; }
 .cg-kind-pipeline { --cg-accent: #DB61A2; --cg-glyph: "pipeline"; }
 .cg-kind-profile { --cg-accent: #2EA98F; --cg-glyph: "profile"; }
@@ -857,7 +857,7 @@
 .cg-kind-faction { --cg-accent: #D29922; --cg-glyph: "faction"; }
 .cg-kind-slot { --cg-accent: #8B949E; --cg-glyph: "slot"; }
 .cg-kind-view { --cg-accent: #79C0FF; --cg-glyph: "other"; }
-.cg-kind-aim { --cg-accent: #4C8DF6; --cg-glyph: "query"; }
+.cg-kind-aim { --cg-accent: #4C8DF6; --cg-glyph: "targeting"; }
 .cg-kind-definition { --cg-accent: #8B949E; --cg-glyph: "other"; }
 .cg-kind-part { --cg-accent: #9DA7B3; --cg-glyph: "other"; }
 .cg-kind-sequence { --cg-accent: #79C0FF; --cg-glyph: "test"; }

@@ -46,19 +46,19 @@ namespace CG.CombatFramework.Tests
             return condition;
         }
 
-        public static DamagePayload Damage(float amount, DamageFlags flags = DamageFlags.None)
+        public static DamageAction Damage(float amount, DamageFlags flags = DamageFlags.None)
         {
-            var payload = new DamagePayload();
-            TestAssets.Set(payload, "amount", new ScalableValue(amount));
-            TestAssets.Set(payload, "flags", flags);
-            return payload;
+            var action = new DamageAction();
+            TestAssets.Set(action, "amount", new ScalableValue(amount));
+            TestAssets.Set(action, "flags", flags);
+            return action;
         }
 
-        public static PayloadsBehavior OnTick(params IPayload[] payloads)
+        public static ActionsBehavior OnTick(params IAction[] actions)
         {
-            var behavior = new PayloadsBehavior();
-            TestAssets.Set(behavior, "when", PayloadEvent.Tick);
-            TestAssets.Set(behavior, "payloads", payloads);
+            var behavior = new ActionsBehavior();
+            TestAssets.Set(behavior, "when", ActionEvent.Tick);
+            TestAssets.Set(behavior, "actions", actions);
             return behavior;
         }
 
@@ -72,31 +72,31 @@ namespace CG.CombatFramework.Tests
             return behavior;
         }
 
-        public static Delivery Deliver(IHitQuery query, IPayload[] payloads, params ICondition[] filters)
+        public static HitDelivery Hit(ITargeting targeting, IAction[] actions, params ICondition[] filters)
         {
-            var delivery = new Delivery();
-            TestAssets.Set(delivery, "query", query);
-            TestAssets.Set(delivery, "payloads", payloads);
+            var delivery = new HitDelivery();
+            TestAssets.Set(delivery, "targeting", targeting);
+            TestAssets.Set(delivery, "actions", actions);
             TestAssets.Set(delivery, "filters", filters);
             return delivery;
         }
 
-        public static SphereQuery Sphere(float radius, QueryCenter center = QueryCenter.Origin, bool includeSource = false)
+        public static SphereTargeting Sphere(float radius, OriginPoint center = OriginPoint.Origin, bool includeSource = false)
         {
-            var query = new SphereQuery();
-            TestAssets.Set(query, "radius", radius);
-            TestAssets.Set(query, "center", center);
-            TestAssets.Set(query, "includeSource", includeSource);
-            return query;
+            var targeting = new SphereTargeting();
+            TestAssets.Set(targeting, "radius", radius);
+            TestAssets.Set(targeting, "center", center);
+            TestAssets.Set(targeting, "includeSource", includeSource);
+            return targeting;
         }
 
-        public static RaycastQuery Raycast(float range, int pierce = 0, bool blockedByWorld = true)
+        public static RaycastTargeting Raycast(float range, int pierce = 0, bool blockedByWorld = true)
         {
-            var query = new RaycastQuery();
-            TestAssets.Set(query, "range", range);
-            TestAssets.Set(query, "pierce", pierce);
-            TestAssets.Set(query, "blockedByWorld", blockedByWorld);
-            return query;
+            var targeting = new RaycastTargeting();
+            TestAssets.Set(targeting, "range", range);
+            TestAssets.Set(targeting, "pierce", pierce);
+            TestAssets.Set(targeting, "blockedByWorld", blockedByWorld);
+            return targeting;
         }
 
         public static RelationCondition Relation(bool hostile = true, bool friendly = false, bool self = false, bool unknown = false)
@@ -118,18 +118,18 @@ namespace CG.CombatFramework.Tests
             return gate;
         }
 
-        public static ProjectileEmission Shoot(Projectile prefab, float speed, IEmission onHitUnit, int pierce = 0)
+        public static ProjectileDelivery Shoot(Projectile prefab, float speed, IDelivery onHitUnit, int pierce = 0)
         {
-            var emission = new ProjectileEmission();
-            TestAssets.Set(emission, "prefab", prefab);
-            TestAssets.Set(emission, "speed", speed);
-            TestAssets.Set(emission, "onHitUnit", new[] { onHitUnit });
-            TestAssets.Set(emission, "pierce", pierce);
-            return emission;
+            var delivery = new ProjectileDelivery();
+            TestAssets.Set(delivery, "prefab", prefab);
+            TestAssets.Set(delivery, "speed", speed);
+            TestAssets.Set(delivery, "onHitUnit", new[] { onHitUnit });
+            TestAssets.Set(delivery, "pierce", pierce);
+            return delivery;
         }
 
-        public static RepeatEmission Repeat(int count, params IEmission[] emissions) =>
-            Configure(new RepeatEmission(), ("count", count), ("emissions", emissions));
+        public static RepeatDelivery Repeat(int count, params IDelivery[] deliveries) =>
+            Configure(new RepeatDelivery(), ("count", count), ("deliveries", deliveries));
 
         /// <summary>Sets several private fields and returns the object: TestRecipes.Configure(new ClampScaler(), ("maximum", 50f)).</summary>
         public static T Configure<T>(T target, params (string field, object value)[] fields)
@@ -164,9 +164,9 @@ namespace CG.CombatFramework.Tests
             return pipeline;
         }
 
-        public static Projectile PrefabOf(ProjectileEmission emission) =>
-            (Projectile)typeof(ProjectileEmission)
+        public static Projectile PrefabOf(ProjectileDelivery delivery) =>
+            (Projectile)typeof(ProjectileDelivery)
                 .GetField("prefab", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-                .GetValue(emission);
+                .GetValue(delivery);
     }
 }

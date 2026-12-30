@@ -10,7 +10,7 @@ namespace CG.CombatFramework.Tests
             using var a = new FakeUnit("A");
             using var b = new FakeUnit("B");
             using var c = new FakeUnit("C");
-            var ctx = new EffectContext(a, null, b, default, power: 2f, stacks: 3, procDepth: 1, amount: 40f);
+            var ctx = new ActionContext(a, null, b, default, power: 2f, stacks: 3, procDepth: 1, amount: 40f);
 
             var moved = ctx.Retarget(c, default);
             Assert.AreSame(a, moved.SourceUnit);

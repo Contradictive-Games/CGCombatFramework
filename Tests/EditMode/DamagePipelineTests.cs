@@ -44,7 +44,7 @@ namespace CG.CombatFramework.Tests
         private DamageCalculation Run(float amount, DamageFlags flags = DamageFlags.None, Hitbox hitbox = null, DamageType type = null, IUnit from = null)
         {
             var hit = new HitData(Vector3.zero, Vector3.up, Vector3.forward, hitbox);
-            var ctx = new EffectContext(from ?? attacker, null, target, in hit, random: new SeededGameRandom(1));
+            var ctx = new ActionContext(from ?? attacker, null, target, in hit, random: new SeededGameRandom(1));
             return pipeline.Run(new DamageRequest(amount, type, in ctx, flags), target);
         }
 

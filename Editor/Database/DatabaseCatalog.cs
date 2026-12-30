@@ -56,8 +56,8 @@ namespace CG.CombatFramework.Editor
 
         private static readonly Type[] known =
         {
-            typeof(Unit), typeof(FirableDefinition), typeof(StatusEffectDefinition), typeof(DamagePipeline), typeof(UnitStatProfile), typeof(StatType),
-            typeof(ResourceType), typeof(DamageType), typeof(StatModifierDefinition), typeof(CombatTag), typeof(Faction), typeof(FirableSlot)
+            typeof(Unit), typeof(AbilityDefinition), typeof(StatusEffectDefinition), typeof(DamagePipeline), typeof(UnitStatProfile), typeof(StatType),
+            typeof(ResourceType), typeof(DamageType), typeof(StatModifierDefinition), typeof(CombatTag), typeof(Faction), typeof(AbilitySlot)
         };
 
         private static readonly Dictionary<Type, FieldInfo> sprites = new();
@@ -224,8 +224,8 @@ namespace CG.CombatFramework.Editor
             {
                 case GameObject unit when UnitLibrary.IsUnit(unit):
                     return UnitInfo(unit);
-                case FirableDefinition firable:
-                    return $"{BlockTypes.DisplayName(firable.Mode?.GetType())} · {Count(firable.Gates?.Length ?? 0, "gate")} · {Count(firable.Emissions?.Length ?? 0, "emission")}";
+                case AbilityDefinition ability:
+                    return $"{BlockTypes.DisplayName(ability.Mode?.GetType())} · {Count(ability.Gates?.Length ?? 0, "gate")} · {Count(ability.Deliveries?.Length ?? 0, "delivery")}";
                 case StatusEffectDefinition effect:
                     string duration = effect.IsPermanent ? "Permanent" : $"{effect.Duration:0.##}s";
                     return effect.MaxStacks > 1 ? $"{duration} · up to {effect.MaxStacks} stacks" : duration;

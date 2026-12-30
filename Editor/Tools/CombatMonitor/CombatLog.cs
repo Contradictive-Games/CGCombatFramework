@@ -154,9 +154,9 @@ namespace CG.CombatFramework.Editor
 
             subscriptions.Add(new Subscription<FireBlockedEvent>(LogKind.Firing, OnFireBlocked));
             subscriptions.Add(new Subscription<FiringPhaseChangedEvent>(LogKind.Firing, OnPhaseChanged));
-            subscriptions.Add(new Subscription<FirableChargedEvent>(LogKind.Firing, OnCharged));
-            subscriptions.Add(new Subscription<FirableEquippedEvent>(LogKind.Firing, OnEquipped));
-            subscriptions.Add(new Subscription<FirableUnequippedEvent>(LogKind.Firing, OnUnequipped));
+            subscriptions.Add(new Subscription<AbilityChargedEvent>(LogKind.Firing, OnCharged));
+            subscriptions.Add(new Subscription<AbilityEquippedEvent>(LogKind.Firing, OnEquipped));
+            subscriptions.Add(new Subscription<AbilityUnequippedEvent>(LogKind.Firing, OnUnequipped));
             subscriptions.Add(new Subscription<CooldownStartedEvent>(LogKind.Firing, OnCooldownStarted));
             subscriptions.Add(new Subscription<CooldownEndedEvent>(LogKind.Firing, OnCooldownEnded));
             subscriptions.Add(new Subscription<ChargesChangedEvent>(LogKind.Firing, OnChargesChanged));
@@ -434,13 +434,13 @@ namespace CG.CombatFramework.Editor
 
         private static string Verb(Pool pool) => pool.Decay ? "decay" : "regen";
 
-        private static string NameOf(Firable firable) => StudioKinds.NameOf(firable?.Definition);
+        private static string NameOf(Ability ability) => StudioKinds.NameOf(ability?.Definition);
 
         private static string NameOf(StatusEffectInstance effect) => StudioKinds.NameOf(effect?.Definition);
 
         private static string NameOf(IGameDefinition cause) => cause is UnityEngine.Object asset ? StudioKinds.NameOf(asset) : cause?.Id ?? "None";
 
-        private static string NameOf(Projectile projectile) => projectile != null ? NameOf(projectile.Shot.Effect.Cause) : "Projectile";
+        private static string NameOf(Projectile projectile) => projectile != null ? NameOf(projectile.Shot.Action.Cause) : "Projectile";
 
         private static string Format(object value)
         {
@@ -505,17 +505,17 @@ namespace CG.CombatFramework.Editor
 
         private void OnFired(in FiredEvent evt)
         {
-            Add(new LogEntry { Kind = LogKind.Fired, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} fired {StudioKinds.NameOf(evt.Firable.Definition)}{(Mathf.Approximately(evt.Power, 1f) ? string.Empty : $" at {evt.Power:P0} power")}" });
+            Add(new LogEntry { Kind = LogKind.Fired, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} fired {StudioKinds.NameOf(evt.Ability.Definition)}{(Mathf.Approximately(evt.Power, 1f) ? string.Empty : $" at {evt.Power:P0} power")}" });
         }
 
         private void OnReload(in ReloadStartedEvent evt)
         {
-            Add(new LogEntry { Kind = LogKind.Reload, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} reloading {StudioKinds.NameOf(evt.Firable?.Definition)} ({evt.Duration:0.##}s)" });
+            Add(new LogEntry { Kind = LogKind.Reload, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} reloading {StudioKinds.NameOf(evt.Ability?.Definition)} ({evt.Duration:0.##}s)" });
         }
 
         private void OnReloaded(in ReloadCompletedEvent evt)
         {
-            Add(new LogEntry { Kind = LogKind.Reload, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} reloaded {NameOf(evt.Firable)}" });
+            Add(new LogEntry { Kind = LogKind.Reload, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} reloaded {NameOf(evt.Ability)}" });
         }
 
         private void OnSpawned(in UnitSpawnedEvent evt)
@@ -569,49 +569,49 @@ namespace CG.CombatFramework.Editor
 
         private void OnFireBlocked(in FireBlockedEvent evt)
         {
-            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} can't fire {NameOf(evt.Firable)}: {evt.Reason}" });
+            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} can't fire {NameOf(evt.Ability)}: {evt.Reason}" });
         }
 
         private void OnPhaseChanged(in FiringPhaseChangedEvent evt)
         {
             string elapsed = evt.Previous != FiringPhase.Idle ? $" after {evt.Elapsed:0.##}s" : string.Empty;
             string reason = evt.EndReason != FiringEndReason.None ? $" ({evt.EndReason})" : string.Empty;
-            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} {NameOf(evt.Firable)}: {evt.Previous} → {evt.Current}{elapsed}{reason}" });
+            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} {NameOf(evt.Ability)}: {evt.Previous} → {evt.Current}{elapsed}{reason}" });
         }
 
-        private void OnCharged(in FirableChargedEvent evt)
+        private void OnCharged(in AbilityChargedEvent evt)
         {
-            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} {NameOf(evt.Firable)} fully charged" });
+            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} {NameOf(evt.Ability)} fully charged" });
         }
 
-        private void OnEquipped(in FirableEquippedEvent evt)
+        private void OnEquipped(in AbilityEquippedEvent evt)
         {
-            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} equipped {NameOf(evt.Firable)} in {StudioKinds.NameOf(evt.Slot)}" });
+            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} equipped {NameOf(evt.Ability)} in {StudioKinds.NameOf(evt.Slot)}" });
         }
 
-        private void OnUnequipped(in FirableUnequippedEvent evt)
+        private void OnUnequipped(in AbilityUnequippedEvent evt)
         {
-            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} unequipped {NameOf(evt.Firable)} from {StudioKinds.NameOf(evt.Slot)}" });
+            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} unequipped {NameOf(evt.Ability)} from {StudioKinds.NameOf(evt.Slot)}" });
         }
 
         private void OnCooldownStarted(in CooldownStartedEvent evt)
         {
-            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Amount = evt.Duration, Text = $"{NameOf(evt.Unit)} {NameOf(evt.Firable)} on cooldown ({evt.Duration:0.##}s)" });
+            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Amount = evt.Duration, Text = $"{NameOf(evt.Unit)} {NameOf(evt.Ability)} on cooldown ({evt.Duration:0.##}s)" });
         }
 
         private void OnCooldownEnded(in CooldownEndedEvent evt)
         {
-            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} {NameOf(evt.Firable)} ready" });
+            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Text = $"{NameOf(evt.Unit)} {NameOf(evt.Ability)} ready" });
         }
 
         private void OnChargesChanged(in ChargesChangedEvent evt)
         {
-            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Amount = evt.Charges, Text = $"{NameOf(evt.Unit)} {NameOf(evt.Firable)} charges {evt.Charges}/{evt.MaxCharges}" });
+            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Amount = evt.Charges, Text = $"{NameOf(evt.Unit)} {NameOf(evt.Ability)} charges {evt.Charges}/{evt.MaxCharges}" });
         }
 
         private void OnAmmoChanged(in AmmoChangedEvent evt)
         {
-            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Amount = evt.Current, Text = $"{NameOf(evt.Unit)} {NameOf(evt.Firable)} ammo {evt.Current}/{evt.Capacity}" });
+            Add(new LogEntry { Kind = LogKind.Firing, Source = evt.Unit, Amount = evt.Current, Text = $"{NameOf(evt.Unit)} {NameOf(evt.Ability)} ammo {evt.Current}/{evt.Capacity}" });
         }
 
         private void OnStacksChanged(in StatusEffectStacksChangedEvent evt)

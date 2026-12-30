@@ -17,7 +17,7 @@ namespace CG.CombatFramework
         [SerializeField] private ThresholdComparison comparison = ThresholdComparison.Below;
         [SerializeField, Range(0f, 1f), Tooltip("The % threshold we are checking against")] private float fraction = 0.3f;
 
-        public bool Evaluate(in EffectContext ctx)
+        public bool Evaluate(in ActionContext ctx)
         {
             var unit = ctx.GetUnit(subject);
             if(unit == null || !unit.TryGet<IResourceProvider>(out var provider) || !provider.TryGet(resource, out var r)) return false;

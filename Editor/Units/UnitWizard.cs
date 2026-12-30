@@ -188,7 +188,7 @@ namespace CG.CombatFramework.Editor
             body.Add(faction);
             body.Add(Field("Tags", "Starting Tags"));
             body.Add(Field("SpawnOnStart", "Spawn On Start"));
-            Hint("Turn Spawn On Start off for units that are spawned by code or payloads, like summons.");
+            Hint("Turn Spawn On Start off for units that are spawned by code or actions, like summons.");
 
             body.Add(CombatEditorStyles.Text("Body", "cg-section-title"));
             var shape = Field("Body");
@@ -304,7 +304,7 @@ namespace CG.CombatFramework.Editor
             {
                 body.Add(CombatEditorStyles.Text("Loadout", "cg-section-title"));
                 body.Add(Field("Loadout"));
-                Hint("Pick a slot, or type a name to make a new one. Double click a firable to open it in the Combat Studio.");
+                Hint("Pick a slot, or type a name to make a new one. Double click an ability to open it in the Combat Studio.");
             }
         }
 

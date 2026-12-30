@@ -53,7 +53,7 @@ namespace CG.CombatFramework.Editor
         private readonly List<(VisualElement fill, Label label, IReadonlyResource resource)> bars = new();
         private readonly List<(VisualElement fill, Label stacks, StatusEffectInstance instance)> effectRows = new();
         private readonly List<(Label value, IStat stat)> statRows = new();
-        private readonly List<(Label value, Firable firable)> loadoutRows = new();
+        private readonly List<(Label value, Ability ability)> loadoutRows = new();
         private Label stateLabel;
         private Label dpsLabel;
         private Label busLabel;
@@ -477,8 +477,8 @@ namespace CG.CombatFramework.Editor
             }));
             if(unit.TryGet<IHealth>(out var health))
             {
-                actions.Add(CombatTools.Small("Kill", () => Run(() => health.Kill(new EffectContext(Attacker, null, unit)))));
-                actions.Add(CombatTools.Small("Heal Full", () => Run(() => health.ApplyHeal(health.Resource != null ? health.Resource.Max : 0f, new EffectContext(Attacker, null, unit)))));
+                actions.Add(CombatTools.Small("Kill", () => Run(() => health.Kill(new ActionContext(Attacker, null, unit)))));
+                actions.Add(CombatTools.Small("Heal Full", () => Run(() => health.ApplyHeal(health.Resource != null ? health.Resource.Max : 0f, new ActionContext(Attacker, null, unit)))));
                 actions.Add(CombatTools.Small("Revive", () => Run(() => health.Revive())));
             }
             card.Add(actions);
@@ -537,7 +537,7 @@ namespace CG.CombatFramework.Editor
                 }
             }
 
-            if(StudioPrefs.Get(k_Loadout, true) && unit.TryGet<FirableLoadout>(out var loadout) && loadout.Equipped.Count > 0)
+            if(StudioPrefs.Get(k_Loadout, true) && unit.TryGet<AbilityLoadout>(out var loadout) && loadout.Equipped.Count > 0)
             {
                 var section = Section("Loadout");
                 foreach(var pair in loadout.Equipped)
@@ -582,8 +582,8 @@ namespace CG.CombatFramework.Editor
             var actions = new VisualElement();
             actions.AddToClassList("cg-chips");
             actions.Add(CombatTools.Small("Select in Scene", () => Selection.objects = chosen.OfType<Component>().Select(c => (Object)c.gameObject).ToArray()));
-            actions.Add(CombatTools.Small("Kill All", () => ForEach<IHealth>((each, health) => health.Kill(new EffectContext(Attacker, null, each)))));
-            actions.Add(CombatTools.Small("Heal All", () => ForEach<IHealth>((each, health) => health.ApplyHeal(health.Resource != null ? health.Resource.Max : 0f, new EffectContext(Attacker, null, each)))));
+            actions.Add(CombatTools.Small("Kill All", () => ForEach<IHealth>((each, health) => health.Kill(new ActionContext(Attacker, null, each)))));
+            actions.Add(CombatTools.Small("Heal All", () => ForEach<IHealth>((each, health) => health.ApplyHeal(health.Resource != null ? health.Resource.Max : 0f, new ActionContext(Attacker, null, each)))));
             actions.Add(CombatTools.Small("Revive All", () => ForEach<IHealth>((_, health) => health.Revive())));
             actions.Add(CombatTools.Small("Clear", () => Pick(Array.Empty<IUnit>())));
             card.Add(actions);
@@ -608,7 +608,7 @@ namespace CG.CombatFramework.Editor
             damage.Add(type);
             damage.Add(CombatTools.Small("Deal", () => ForEach<IHealth>((each, health) =>
             {
-                var context = new EffectContext(Attacker, null, each);
+                var context = new ActionContext(Attacker, null, each);
                 health.ApplyDamage(new DamageRequest(damageAmount, damageType, in context, DamageFlags.None));
             })));
             section.Add(damage);
@@ -618,7 +618,7 @@ namespace CG.CombatFramework.Editor
             var healField = new FloatField("Heal") { value = healAmount };
             healField.RegisterValueChangedCallback(evt => healAmount = evt.newValue);
             heal.Add(healField);
-            heal.Add(CombatTools.Small("Heal", () => ForEach<IHealth>((each, health) => health.ApplyHeal(healAmount, new EffectContext(Attacker, null, each)))));
+            heal.Add(CombatTools.Small("Heal", () => ForEach<IHealth>((each, health) => health.ApplyHeal(healAmount, new ActionContext(Attacker, null, each)))));
             section.Add(heal);
 
             var apply = new VisualElement();
@@ -695,9 +695,9 @@ namespace CG.CombatFramework.Editor
                 value.text = Mathf.Approximately(stat.Value, stat.BaseValue) ? $"{stat.Value:0.##}" : $"{stat.BaseValue:0.##} → {stat.Value:0.##}";
                 value.EnableInClassList("cg-monitor__stat-value--changed", !Mathf.Approximately(stat.Value, stat.BaseValue));
             }
-            foreach(var (value, firable) in loadoutRows)
+            foreach(var (value, ability) in loadoutRows)
             {
-                value.text = FirableState(firable);
+                value.text = AbilityState(ability);
             }
 
             var effectsSection = detail.Q("effects");
@@ -782,10 +782,10 @@ namespace CG.CombatFramework.Editor
             return row;
         }
 
-        internal static string FirableState(Firable firable)
+        internal static string AbilityState(Ability ability)
         {
-            var parts = new List<string> { firable.Phase.ToString() };
-            foreach(var gate in firable.Gates)
+            var parts = new List<string> { ability.Phase.ToString() };
+            foreach(var gate in ability.Gates)
             {
                 switch(gate)
                 {
@@ -800,7 +800,7 @@ namespace CG.CombatFramework.Editor
                         break;
                 }
             }
-            if(!firable.IsReady) parts.Add("not ready");
+            if(!ability.IsReady) parts.Add("not ready");
             return string.Join(" · ", parts);
         }
 

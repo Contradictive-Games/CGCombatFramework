@@ -7,9 +7,9 @@ namespace CG.CombatFramework.Editor
     public enum BlockCategory
     {
         Other,
-        Payload,
-        Emission,
-        Query,
+        Action,
+        Delivery,
+        Targeting,
         Condition,
         Scaler,
         Gate,
@@ -29,9 +29,9 @@ namespace CG.CombatFramework.Editor
         {
             if(type == null) return BlockCategory.Other;
             if(IsTrigger(type)) return BlockCategory.Trigger;
-            if(typeof(IPayload).IsAssignableFrom(type)) return BlockCategory.Payload;
-            if(typeof(IEmission).IsAssignableFrom(type)) return BlockCategory.Emission;
-            if(typeof(IHitQuery).IsAssignableFrom(type)) return BlockCategory.Query;
+            if(typeof(IAction).IsAssignableFrom(type)) return BlockCategory.Action;
+            if(typeof(IDelivery).IsAssignableFrom(type)) return BlockCategory.Delivery;
+            if(typeof(ITargeting).IsAssignableFrom(type)) return BlockCategory.Targeting;
             if(typeof(ICondition).IsAssignableFrom(type)) return BlockCategory.Condition;
             if(typeof(IValueScaler).IsAssignableFrom(type)) return BlockCategory.Scaler;
             if(typeof(IFireGate).IsAssignableFrom(type)) return BlockCategory.Gate;

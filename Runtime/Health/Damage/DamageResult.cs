@@ -23,5 +23,7 @@ namespace CG.CombatFramework
 
         public static DamageResult Ignored(in DamageRequest req) => new DamageResult(in req, HitResult.Immune, 0f, 0f, 0f, false, false);
         public float Total => Dealt + Absorbed;
+        public bool Landed => Result == HitResult.Hit;
+        public bool Avoided => Result == HitResult.Evaded || Result == HitResult.Missed;
     }
 }

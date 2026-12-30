@@ -12,7 +12,7 @@ Build weapons, abilities, and status effects in the inspector.
 ## Highlights
 
 - **Everything is built in the inspector.** Build anything with a variety of combinations to suit whatever you need.
-- **Many built-in building blocks.** 18 actions, 7 targeting types, 14 conditions, 9 value scalers, 10 damage steps, 5 firing modes, 5 resource regen rules, multiple status effects and triggers.
+- **Many built-in building blocks.** 18 actions, 7 targeting types, 14 conditions, 9 value scalers, 11 damage steps, 5 firing modes, 5 resource regen rules, multiple status effects and triggers.
 - **Easy to add custom types.** Implement one interface and add a single attribute to be able to choose your custom types in the inspector.
 - **Zero garbage on hot paths.** Per frame, enforced by allocation tests that fail the test run.
 - **Many automated tests.** EditMode tests, PlayMode tests, and performance suites.

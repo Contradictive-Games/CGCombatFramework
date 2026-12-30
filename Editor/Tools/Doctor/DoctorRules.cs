@@ -83,6 +83,7 @@ namespace CG.CombatFramework.Editor
         {
             (typeof(ArmorStep), "armorStat", Severity.Warning, "Armor does nothing without an armor stat"),
             (typeof(CritStrikeStep), "critChanceStat", Severity.Warning, "Never crits without a crit chance stat"),
+            (typeof(HitChanceStep), "hitChanceStat", Severity.Warning, "Never misses without a hit chance stat"),
             (typeof(EvadeStep), "evadeChance", Severity.Warning, "Never evades without an evade chance stat"),
             (typeof(FlatReductionStep), "reduction", Severity.Warning, "Does nothing without a reduction stat"),
             (typeof(ShieldAbsorbStep), "shield", Severity.Warning, "Does nothing without a shield resource"),

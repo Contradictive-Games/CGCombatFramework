@@ -49,7 +49,7 @@ namespace CG.CombatFramework.Editor
             { typeof(WeightedRandomDelivery), "{options} options" },
 
             { typeof(ApplyStatusEffectAction), "{effect} · ×{stacks} · {subject?}" },
-            { typeof(DamageAction), "{amount} · {type} · {subject?}" },
+            { typeof(DamageAction), "{amount} · {type} · {subject?} · {onHit?} on hit · {onAvoided?} on avoided" },
             { typeof(DespawnAction), "{reason} · {subject?}" },
             { typeof(DispelEffectsAction), "{category} · max {max} · {subject?}" },
             { typeof(HealAction), "{amount} · {subject?}" },
@@ -87,6 +87,7 @@ namespace CG.CombatFramework.Editor
             { typeof(ResourceCostGate), "{cost} · {resource}" },
 
             { typeof(ArmorStep), "{armorStat} · halves at {halfAt}" },
+            { typeof(HitChanceStep), "{hitChanceStat}" },
             { typeof(CritStrikeStep), "{critChanceStat} · {critDamageStat}" },
             { typeof(DamageResistanceStep), "cap {cap:%}" },
             { typeof(EvadeStep), "{evadeChance} · cap {cap:%}" },
@@ -107,8 +108,8 @@ namespace CG.CombatFramework.Editor
             { typeof(StatModifiersBehavior), "{modifiers} modifiers" },
             { typeof(WhileBehavior), "{effect} · {conditions} conditions" },
 
-            { typeof(OnDamageDealtTrigger), "{actions} actions · {critsOnly?} · {cooldown?}s cooldown" },
-            { typeof(OnDamageTakenTrigger), "{when} · {actions} actions · {cooldown?}s cooldown" },
+            { typeof(OnDamageDealtTrigger), "{when?} · {actions} actions · {critsOnly?} · {cooldown?}s cooldown" },
+            { typeof(OnDamageTakenTrigger), "{when?} · {actions} actions · {critsOnly?} · {cooldown?}s cooldown" },
             { typeof(OnDiedTrigger), "{actions} actions" },
             { typeof(OnKillTrigger), "{actions} actions · {directOnly?} · {cooldown?}s cooldown" }
         };

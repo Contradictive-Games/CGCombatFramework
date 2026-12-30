@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+- On Hit and On Avoided actions on Deal Damage
+- Hit Chance damage step, which fails as Missed
+- Bypass Tag on the Evade step
+- When and Types on the On Damage Dealt trigger, Types and Crits Only on On Damage Taken
+
 ### Changed
 - **Breaking** Renamed core concepts. Saved assets, prefabs and scenes upgrade by themselves, code that uses the old names has to be updated
 
@@ -22,6 +28,7 @@
 
 - **Breaking** Definition IDs use `ability.` and `ability_slot.` instead of `firable.` and `firable_slot.`, so anything that saved an old ID no longer matches
 - **Breaking** Assets still holding the long-removed `DirectTargetQuery` no longer upgrade
+- On Damage Taken's Avoided option only counts evaded and missed hits, no longer immune or blocked ones. Either also skips those, and landed hits now have to reach Minimum Damage
 
 
 ## [v0.3.3] - 2026-12-28

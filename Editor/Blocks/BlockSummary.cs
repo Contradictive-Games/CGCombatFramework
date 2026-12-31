@@ -109,7 +109,7 @@ namespace CG.CombatFramework.Editor
             { typeof(RampUpRegen), "{startPerSecond}→{fullPerSecond}/s" },
 
             { typeof(ActionsBehavior), "{when} · {actions} actions" },
-            { typeof(DamageModifierBehavior), "{side} x{multiplier} · {against} · {conditions?} conditions" },
+            { typeof(DamageModifierBehavior), "{side} ×{multiplier} · {against} · {conditions?} conditions" },
             { typeof(HealAbsorbBehavior), "{amount}" },
             { typeof(StatModifiersBehavior), "{modifiers} modifiers" },
             { typeof(WhileBehavior), "{effect} · {conditions} conditions" },

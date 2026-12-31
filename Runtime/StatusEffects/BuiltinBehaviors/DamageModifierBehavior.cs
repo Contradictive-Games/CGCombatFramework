@@ -16,7 +16,7 @@ namespace CG.CombatFramework
         private DamageSide side = DamageSide.Incoming;
         [SerializeField, Min(0f), Tooltip("1.3 = +30%, 0.9 = -10%")]
         private float multiplier = 1f;
-        [SerializeField, Min(0f), Tooltip("Count the bonus once per stack. 1.1 at 3 stacks = +30%")]
+        [SerializeField, Tooltip("Count the bonus once per stack. 1.1 at 3 stacks = +30%")]
         private bool perStack;
         [SerializeField, Tooltip("Who the other unit in the hit has to be to receive the damage modifier. Applier includes its owner and summons")]
         private ModifierAgainst against = ModifierAgainst.Anyone;

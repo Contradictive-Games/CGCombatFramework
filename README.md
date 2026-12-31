@@ -744,7 +744,7 @@ Each system has a profiler marker (`CG.Combat.*`).
 | Sphere delivery among 200 units (~20 hits)          | 18µs   | delivery        |
 | 100 projectiles in flight                           | 0.24ms | simulation step |
 | 200 burning units, combat tick                      | 26µs   | frame           |
-| Status Modifiers step, 5 morifiers on each unit     | 490ns  | hit             |
+| Status Modifiers step, 5 modifiers on each unit     | 490ns  | hit             |
 
 ---
 

@@ -146,11 +146,48 @@ MonoBehaviour:
         }
 
         [Test]
+        public void EffectTimeline_AppliesDamageModifiers()
+        {
+            var pipeline = assets.Make<HealthPipeline>();
+            pipeline.DamageSteps = new IDamageStep[] { new StatusModifierStep() };
+            var mark = assets.Effect("Mark", duration: 5f, behaviors: TestRecipes.Configure(new DamageModifierBehavior(), ("multiplier", 1.5f), ("against", ModifierAgainst.Applier)));
+            var report = new EffectSimulator().Run(new EffectLabSettings { Effect = mark, Duration = 2.5f, Pipeline = pipeline, IncomingEvery = 1f, IncomingDamage = 10f });
+            Assert.AreEqual(30f, report.DamageTaken, 0.01f);
+        }
+
+        [Test]
+        public void Doctor_FindsPipelinesWithoutTheStepAnEffectNeeds()
+        {
+            var mark = UnityEngine.ScriptableObject.CreateInstance<StatusEffectDefinition>();
+            mark.Behaviors = new IStatusEffectBehavior[] { new DamageModifierBehavior(), new HealAbsorbBehavior() };
+            AssetDatabase.CreateAsset(mark, $"{k_Folder}/Mark.asset");
+            var bare = UnityEngine.ScriptableObject.CreateInstance<HealthPipeline>();
+            AssetDatabase.CreateAsset(bare, $"{k_Folder}/Bare.asset");
+            var full = UnityEngine.ScriptableObject.CreateInstance<HealthPipeline>();
+            StudioTemplates.Pipelines[0].Build(full);
+            AssetDatabase.CreateAsset(full, $"{k_Folder}/Full.asset");
+
+            foreach(var id in new[] { "status-modifiers", "heal-absorb" })
+            {
+                var found = Findings(id);
+                Assert.IsTrue(found.Contains(bare), id);
+                Assert.IsFalse(found.Contains(full), id);
+            }
+        }
+
+        private static System.Collections.Generic.List<UnityEngine.Object> Findings(string ruleId)
+        {
+            var found = new System.Collections.Generic.List<Finding>();
+            DoctorRules.All.First(r => r.Id == ruleId).Check(new DoctorScan(null), found);
+            return found.Select(f => f.Asset).ToList();
+        }
+
+        [Test]
         public void StandardTemplate_FillsBothLists()
         {
             var pipeline = assets.Make<HealthPipeline>();
             StudioTemplates.Pipelines[0].Build(pipeline);
-            Assert.AreEqual(10, pipeline.DamageSteps.Length);
+            Assert.AreEqual(11, pipeline.DamageSteps.Length);
             Assert.IsTrue(pipeline.HealSteps.Any(s => s is HealAbsorbStep));
         }
     }

@@ -20,6 +20,10 @@
 - `IHealth.ApplyHeal(in HealRequest)`. Custom `IHealth` types keep working without it
 - Damage Modifier status effect behavior and Status Modifiers damage step, for marks, buffs, and auras that change damage dealt/taken
 - Mark effect template, and Combat Doctor finds pipelines without a Status Modifiers step
+- Empower Next Attack status effect behavior, which makes the next attack hit harder, crit, ignore defenses or run extra actions. A whole burst or channel uses one stack
+- Empowered Attack effect template
+- `ActionContext.Empower`, for custom damage steps and actions
+- `IStatusEffects.RemoveStacks`. Custom `IStatusEffects` types keep working, but remove the whole effect until they implement it
 
 ### Changed
 - **Breaking** `DamagePipeline` is now `HealthPipeline`, with `DamageSteps` (was `Steps`) and `HealSteps`. Saved assets upgrade by themselves

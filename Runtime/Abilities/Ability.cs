@@ -9,6 +9,8 @@ namespace CG.CombatFramework
         private readonly IGateState[] gates;
         private float phaseElapsed;
         private bool charged;
+        private EmpowerNextBehavior empower;
+        private bool empowerTaken;
 
         public AbilityDefinition Definition { get; }
         public IUnit Owner { get; }
@@ -42,6 +44,7 @@ namespace CG.CombatFramework
         {
             if (CombatServices.IsPaused || !Owner.IsAlive) return;
             var before = mode.Phase;
+            if(before == FiringPhase.Idle) empowerTaken = false;
             mode.Press(this);
             AfterMode(before);
         }
@@ -130,7 +133,12 @@ namespace CG.CombatFramework
 
         public void DeliverWithoutGates(float power = 1f)
         {
-            var ctx = DeliveryContext.FromUnit(Owner, Definition, power);
+            if(!empowerTaken || !(mode.Phase is FiringPhase.Bursting or FiringPhase.Channeling))
+            {
+                empowerTaken = true;
+                empower = EmpowerNextBehavior.Take(Owner, Definition);
+            }
+            var ctx = DeliveryContext.FromUnit(Owner, Definition, power, null, empower);
             var deliveries = Definition.Deliveries.OrEmpty();
             for (int i = 0; i < deliveries.Length; i++)
             {

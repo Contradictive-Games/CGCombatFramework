@@ -7,6 +7,8 @@ namespace CG.CombatFramework
     {
         public void Process(ref DamageCalculation calc)
         {
+            var empower = calc.Request.Context.Empower;
+            if(empower != null) calc.Amount *= empower.Multiplier;
             Apply(calc.Request.Context.SourceUnit, DamageSide.Outgoing, ref calc);
             Apply(calc.TargetUnit, DamageSide.Incoming, ref calc);
         }

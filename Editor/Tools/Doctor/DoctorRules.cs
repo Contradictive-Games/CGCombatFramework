@@ -419,17 +419,17 @@ namespace CG.CombatFramework.Editor
 
         private static void HealAbsorb(DoctorRule rule, DoctorScan scan, List<Finding> into)
         {
-            MissingStep<HealAbsorbBehavior>(rule, scan, into, p => p.HealSteps, s => s is HealAbsorbStep, "No Heal Absorb step, so heals ignore effects like");
+            MissingStep(rule, scan, into, b => b is HealAbsorbBehavior, p => p.HealSteps, s => s is HealAbsorbStep, "No Heal Absorb step, so heals ignore effects like");
         }
-        
+
         private static void StatusModifiers(DoctorRule rule, DoctorScan scan, List<Finding> into)
         {
-            MissingStep<DamageModifierBehavior>(rule, scan, into, p => p.DamageSteps, s => s is StatusModifierStep, "No Status Modifiers step, so hits ignore effects like");
+            MissingStep(rule, scan, into, b => b is DamageModifierBehavior || (b is EmpowerNextBehavior empower && empower.Multiplier != 1f), p => p.DamageSteps, s => s is StatusModifierStep, "No Status Modifiers step, so hits ignore effects like");
         }
-        
-        private static void MissingStep<T>(DoctorRule rule, DoctorScan scan, List<Finding> into, Func<HealthPipeline, object[]> stepsOf, Func<object, bool> matches, string message) where T : IStatusEffectBehavior
+
+        private static void MissingStep(DoctorRule rule, DoctorScan scan, List<Finding> into, Func<IStatusEffectBehavior, bool> needs, Func<HealthPipeline, object[]> stepsOf, Func<object, bool> matches, string message)
         {
-            var effect = CombatTools.CombatAssets().OfType<StatusEffectDefinition>().FirstOrDefault(e => (e.Behaviors ?? Array.Empty<IStatusEffectBehavior>()).Any(b => b is T));
+            var effect = CombatTools.CombatAssets().OfType<StatusEffectDefinition>().FirstOrDefault(e => (e.Behaviors ?? Array.Empty<IStatusEffectBehavior>()).Any(needs));
             if(effect == null) return;
             foreach(var pipeline in scan.All<HealthPipeline>())
             {

@@ -65,6 +65,9 @@ namespace CG.CombatFramework.Editor
             new StudioTemplate("Mark", asset => Effect(asset, 8f, 0f, EffectStackingMode.Refresh, 1,
                 Make<DamageModifierBehavior>(("multiplier", 1.3f), ("against", ModifierAgainst.Applier)))),
 
+            new StudioTemplate("Empowered Attack", asset => Effect(asset, 8f, 0f, EffectStackingMode.Refresh, 1,
+                Make<EmpowerNextBehavior>(("multiplier", 1.5f)))),
+
             new StudioTemplate("Stat Buff", asset => Effect(asset, 8f, 0f, EffectStackingMode.Refresh, 1,
                 new StatModifiersBehavior())),
 

@@ -19,7 +19,8 @@ namespace CG.CombatFramework
             if(noCritTag != null && calc.TargetUnit.Tags.Has(noCritTag)) return;
 
             var source = calc.Context.SourceUnit;
-            if(!calc.Context.Random.Roll(source.GetStat(critChanceStat))) return;
+            bool forced = calc.Context.Empower != null && calc.Context.Empower.ForceCrit;
+            if(!forced && !calc.Context.Random.Roll(source.GetStat(critChanceStat))) return;
             calc.IsCrit = true;
             calc.Amount *= source.GetStat(critMultiplierStat, defaultMultiplier);
         }

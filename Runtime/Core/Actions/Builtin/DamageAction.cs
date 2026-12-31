@@ -28,8 +28,16 @@ namespace CG.CombatFramework
 
             if(value <= 0f) return;
 
-            var result = health.ApplyDamage(new DamageRequest(value, type, in ctx, flags));
-            if(result.Landed) Actions.ApplyAll(onHit, in ctx);
+            var empower = ReferenceEquals(target, ctx.SourceUnit) ? null : ctx.Empower;
+            var request = empower != null
+                ? new DamageRequest(value, type, in ctx, flags | empower.Flags)
+                : new DamageRequest(value, type, ctx.WithoutEmpower(), flags);
+            var result = health.ApplyDamage(in request);
+            if (result.Landed)
+            {
+                Actions.ApplyAll(onHit, in ctx);
+                empower?.ApplyOnHit(in ctx);
+            }
             else if(result.Avoided) Actions.ApplyAll(onAvoided, in ctx);
         }
     }

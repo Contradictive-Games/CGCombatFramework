@@ -142,6 +142,8 @@ A **Heal Absorb** status effect soaks up healing until it runs out. It needs a H
 
 A **Damage Modifier** status effect changes the damage its host takes or deals, like a mark or a damage buff. It needs a `StatusModifierStep` in the damage list of every pipeline, before Critical Strike.
 
+An **Empower Next Attack** status effect gives its bonus to the host's next ability and uses up one stack, hit or miss. A whole burst or channel counts as one attack, and projectiles keep the bonus in flight. The multiplier needs the same `StatusModifierStep`, and Force Crit needs a `CriticalStrikeStep`.
+
 ### Status Effects and Triggers
 
 A status effect is a timed bundle of effects. Effects are very powerful and can perform a lot of different things. Adding tags, stat modifiers, actions. This can handle different use cases like class passive effects, elite affixes, burns, stuns, item bonuses, buffs, debuffs, HoTs, etc. Effects are stackable through refresh, adding duration, and independent stacks. Effects can stack per caster and are pooled.

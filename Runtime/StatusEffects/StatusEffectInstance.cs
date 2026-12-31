@@ -85,6 +85,18 @@ namespace CG.CombatFramework
             return previous;
         }
 
+        internal int Unstack(int count)
+        {
+            int previous = Stacks;
+            Stacks -= count;
+            if(Definition.Stacking != EffectStackingMode.Independent) return previous;
+            while(stackTimers.Count > Stacks)
+            {
+                stackTimers.RemoveAt(IndexOfOldest(stackTimers));
+            }
+            return previous;
+        }
+        
         internal bool Advance(float deltaTime)
         {
             Elapsed += deltaTime;

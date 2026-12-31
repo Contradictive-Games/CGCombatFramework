@@ -64,7 +64,7 @@ namespace CG.CombatFramework
         void IUnitComponent.OnDespawned(DespawnReason reason) => RemoveWhere(EffectRemoveReason.Despawned, null);
 
         #endregion
-        
+
 
         public StatusEffectHandle Apply(StatusEffectDefinition definition, IUnit source, int stacks = 1, float power = 1f)
         {
@@ -120,6 +120,22 @@ namespace CG.CombatFramework
             return true;
         }
 
+        public bool RemoveStacks(StatusEffectHandle handle, int count = 1, EffectRemoveReason reason = EffectRemoveReason.Dispelled)
+        {
+            var instance = handle.Get();
+            if(instance == null || count < 1 || !ReferenceEquals(instance.Host, owner)) return false;
+            if(count >= instance.Stacks) return Remove(handle, reason);
+            depth++;
+            try
+            {
+                instance.NotifyStacksChanged(instance.Unstack(count));
+            }
+            finally
+            {
+                Exit();
+            }
+            return true;
+        }
         public int RemoveAll(StatusEffectDefinition definition, EffectRemoveReason reason = EffectRemoveReason.Dispelled)
         {
             return definition != null ? RemoveWhere(reason, definition) : 0;

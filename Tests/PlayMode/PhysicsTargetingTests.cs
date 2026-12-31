@@ -93,8 +93,8 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void Headshot_GoesFromRayToHitboxToPipeline()
         {
-            var pipeline = world.Assets.Make<DamagePipeline>();
-            pipeline.Steps = new IDamageStep[] { new HitboxMultiplierStep() };
+            var pipeline = world.Assets.Make<HealthPipeline>();
+            pipeline.DamageSteps = new IDamageStep[] { new HitboxMultiplierStep() };
             var template = world.CreateTemplate("Enemy With Head", faction: world.Enemies, pipeline: pipeline);
             var head = new GameObject("Head");
             head.transform.SetParent(template.transform, false);

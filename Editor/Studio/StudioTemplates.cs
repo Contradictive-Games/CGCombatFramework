@@ -59,6 +59,9 @@ namespace CG.CombatFramework.Editor
             new StudioTemplate("Regeneration", asset => Effect(asset, 10f, 1f, EffectStackingMode.Refresh, 1,
                 When(ActionEvent.Tick, Make<HealAction>(("amount", new ScalableValue(5f)), ("flags", HealFlags.Periodic))))),
 
+            new StudioTemplate("Heal Absorb", asset => Effect(asset, 10f, 0f, EffectStackingMode.Refresh, 1,
+                Make<HealAbsorbBehavior>(("amount", new ScalableValue(50f))))),
+
             new StudioTemplate("Stat Buff", asset => Effect(asset, 8f, 0f, EffectStackingMode.Refresh, 1,
                 new StatModifiersBehavior())),
 
@@ -78,7 +81,11 @@ namespace CG.CombatFramework.Editor
 
         public static readonly StudioTemplate[] Pipelines =
         {
-            new StudioTemplate("Standard", asset => Pipeline(asset,
+            new StudioTemplate("Standard", asset => Pipeline(asset, Heals(
+                    new ImmuneWithTagStep(),
+                    new StatMultiplierStep(),
+                    new CritStrikeStep(),
+                    new HealAbsorbStep()),
                 new FriendlyFireStep(),
                 new ImmuneWithTagStep(),
                 new EvadeStep(),
@@ -90,20 +97,10 @@ namespace CG.CombatFramework.Editor
                 new ShieldAbsorbStep(),
                 new MinimumDamageStep())),
 
-            new StudioTemplate("Arcade", asset => Pipeline(asset,
+            new StudioTemplate("Arcade", asset => Pipeline(asset, Heals(),
                 new FriendlyFireStep(),
                 new HitboxMultiplierStep(),
                 new MinimumDamageStep()))
-        };
-
-        public static readonly StudioTemplate[] HealPipelines =
-        {
-            new StudioTemplate("Standard", asset => ((HealPipeline)asset).Steps = new IHealStep[]
-            {
-                new BlockHealWithTagStep(),
-                new HealingStatsStep(),
-                new CritHealStep()
-            })
         };
 
         private static void Ability(ScriptableObject asset, IFireMode mode, IFireGate[] gates, IDelivery[] deliveries)
@@ -124,9 +121,14 @@ namespace CG.CombatFramework.Editor
             effect.Behaviors = behaviors;
         }
 
-        private static void Pipeline(ScriptableObject asset, params IDamageStep[] steps) => ((DamagePipeline)asset).Steps = steps;
-        private static void Pipeline(ScriptableObject asset, IPipeline type, params IPipelineStep[] steps) => ((IPipeline)asset).Steps = steps;
-        
+        private static void Pipeline(ScriptableObject asset, IHealStep[] heals, params IDamageStep[] damage)
+        {
+            var pipeline = (HealthPipeline)asset;
+            pipeline.DamageSteps = damage;
+            pipeline.HealSteps = heals;
+        }
+
+        private static IHealStep[] Heals(params IHealStep[] steps) => steps;
         private static IFireGate[] Gates(params IFireGate[] gates) => gates;
         private static IDelivery[] Deliver(params IDelivery[] deliveries) => deliveries;
         private static IAction[] Then(params IAction[] actions) => actions;

@@ -22,7 +22,7 @@ namespace CG.CombatFramework.Editor
         public CombatTag HitZone;
         [Range(1, 2000), Tooltip("Random rolls per hit when working out average damage")] public int Samples = 200;
         public int Seed = 1;
-        [Tooltip("Leave empty to use the defender's own pipeline")] public DamagePipeline Pipeline;
+        [Tooltip("Leave empty to use the defender's own pipeline")] public HealthPipeline Pipeline;
         public SandboxSetup Attacker = new();
         public SandboxSetup Defender = new();
     }
@@ -274,7 +274,7 @@ namespace CG.CombatFramework.Editor
 
         private void Damage(FireLabSettings settings, FireReport report)
         {
-            var steps = tester.EffectivePipeline != null ? tester.EffectivePipeline.Steps ?? Array.Empty<IDamageStep>() : Array.Empty<IDamageStep>();
+            var steps = tester.EffectivePipeline != null ? tester.EffectivePipeline.DamageSteps ?? Array.Empty<IDamageStep>() : Array.Empty<IDamageStep>();
             var order = Enumerable.Range(0, steps.Length).ToList();
             var muted = new HashSet<int>();
             var health = pipeline.Trace(steps, order, muted, new TesterRandom(RollMode.Random, settings.Seed));
@@ -326,7 +326,7 @@ namespace CG.CombatFramework.Editor
             }
         }
 
-        private (float raw, float mitigated) Evaluate(FireLabSettings settings, DamageHit hit, float power, IReadOnlyList<IDamageStep> steps, IReadOnlyList<int> order, ICollection<int> muted)
+        private (float raw, float mitigated) Evaluate(FireLabSettings settings, DamageHit hit, float power, IReadOnlyList<object> steps, IReadOnlyList<int> order, ICollection<int> muted)
         {
             int key = Mathf.RoundToInt(power / k_PowerStep);
             if(cache.TryGetValue((hit, key), out var cached)) return cached;
@@ -368,9 +368,9 @@ namespace CG.CombatFramework.Editor
             if(report.Hits.Count == 0) report.Notes.Add("No Deal Damage blocks in the deliveries, so damage numbers are 0");
             if(report.Hits.Any(h => h.Scaled)) report.Notes.Add($"Some damage has scalers. Numbers use the attacker and defender on the left, {settings.Distance:0.#}m apart");
             if(report.Hits.Any(h => h.Estimate)) report.Notes.Add("Some hits are estimates: random options, conditions or every direction hitting");
-            var steps = tester.EffectivePipeline?.Steps ?? Array.Empty<IDamageStep>();
+            var steps = tester.EffectivePipeline?.DamageSteps ?? Array.Empty<IDamageStep>();
             if(steps.Any(s => s is ShieldAbsorbStep)) report.Notes.Add("Shields are treated as full for every hit");
-            if(tester.EffectivePipeline == null) report.Notes.Add("No damage pipeline, so damage isn't reduced");
+            if(tester.EffectivePipeline == null) report.Notes.Add("No health pipeline, so damage isn't reduced");
             if(report.Effects.Count > 0) report.Notes.Add("Status effects are listed below and aren't counted in DPS");
         }
 

@@ -20,7 +20,7 @@ namespace CG.CombatFramework.Tests
         private TestAssets assets;
         private FakeUnit attacker;
         private FakeUnit target;
-        private DamagePipeline pipeline;
+        private HealthPipeline pipeline;
 
         [SetUp]
         public void SetUp()
@@ -28,7 +28,7 @@ namespace CG.CombatFramework.Tests
             assets = new TestAssets();
             attacker = new FakeUnit("Attacker");
             target = new FakeUnit("Target");
-            pipeline = assets.Make<DamagePipeline>();
+            pipeline = assets.Make<HealthPipeline>();
         }
 
         [TearDown]
@@ -39,7 +39,7 @@ namespace CG.CombatFramework.Tests
             assets.Dispose();
         }
 
-        private void Use(params IDamageStep[] steps) => pipeline.Steps = steps;
+        private void Use(params IDamageStep[] steps) => pipeline.DamageSteps = steps;
 
         private DamageCalculation Run(float amount, DamageFlags flags = DamageFlags.None, Hitbox hitbox = null, DamageType type = null, IUnit from = null)
         {
@@ -132,7 +132,7 @@ namespace CG.CombatFramework.Tests
         public void Crit_MultipliesByTheCritDamageStat_OrTheDefault()
         {
             var chance = AttackerStat("CritChance", 1f);
-            Use(TestRecipes.Configure(new CritStrikeStep(), ("critChanceStat", chance), ("critDamageStat", AttackerStat("CritDamage", 2.5f))));
+            Use(TestRecipes.Configure(new CritStrikeStep(), ("critChanceStat", chance), ("critMultiplierStat", AttackerStat("CritDamage", 2.5f))));
             var calc = Run(40f);
             Assert.IsTrue(calc.IsCrit);
             Assert.AreEqual(100f, calc.Amount, 0.001f);

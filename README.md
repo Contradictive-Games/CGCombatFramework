@@ -12,7 +12,7 @@ Build weapons, abilities, and status effects in the inspector.
 ## Highlights
 
 - **Everything is built in the inspector.** Build anything with a variety of combinations to suit whatever you need.
-- **Many built-in building blocks.** 18 actions, 7 targeting types, 14 conditions, 9 value scalers, 11 damage steps, 3 healing steps, 5 firing modes, 5 resource regen rules, multiple status effects and triggers.
+- **Many built-in building blocks.** 18 actions, 7 targeting types, 14 conditions, 9 value scalers, 8 damage steps, 1 heal step, 4 steps that work on both, 5 firing modes, 5 resource regen rules, multiple status effects and triggers.
 - **Easy to add custom types.** Implement one interface and add a single attribute to be able to choose your custom types in the inspector.
 - **Zero garbage on hot paths.** Per frame, enforced by allocation tests that fail the test run.
 - **Many automated tests.** EditMode tests, PlayMode tests, and performance suites.
@@ -26,7 +26,7 @@ Build weapons, abilities, and status effects in the inspector.
     - [Units and UnitComponents](#units-and-unitcomponents)
     - [Definitions and Runtime State](#definitions-and-runtime-state)
     - [Building Blocks](#building-blocks)
-    - [Damage Pipeline](#damage-pipeline)
+    - [Health Pipeline](#health-pipeline)
     - [Status Effects and Triggers](#status-effects-and-triggers)
     - [Events and Services](#events-and-services)
 - [Building in the Inspector](#building-in-the-inspector)
@@ -126,17 +126,19 @@ Most of a definition is made of strategies picked from dropdowns in the inspecto
 
 Every gate is checked before anything is 'paid'. So an empty magazine can never waste a cooldown.
 
-### Damage Pipeline
+### Health Pipeline
 
-Each unit's health runs incoming damage through an ordered list of steps defined on the defender. Steps can be changed/removed freely in the inspector. Steps can also have custom implementations.
+Each unit's health runs incoming damage and heals through a `HealthPipeline` on the defender. It has two ordered lists, one for damage and one for heals. Steps can be changed/removed freely in the inspector. Steps can also have custom implementations.
 
 > **Important**: order matters in this. Will start from list beginning -> end
 
 ![project settings window](Documentation~/images/damagepipelineexamples.png "Package Settings Window")
 
-### Heal Pipeline
+Critical Strike, Immune With Tag, Flat Reduction and Stat Multiplier can go in either list. Give multiplier stats, like Healing Received, a Default Value of 1. Without a pipeline, damage and heals are applied as-is. Regen and revive always skip it.
 
-Heals can run through their own ordered list of steps too. Assign a `HealPipeline` to the target's Health Component. The built-in steps multiply by healing stats, roll for a critical heal, or block the heal while the target has a tag. Without a pipeline heals are applied as-is. Regen and revive always skip it.
+If two units take damage the same way but heal differently, let them share one pipeline and assign the second unit a **Heal Pipeline** override on its Health Component. Its heals then use the heal steps of the override.
+
+A **Heal Absorb** status effect soaks up healing until it runs out. It needs a Heal Absorb step in the heal list, usually last.
 
 ### Status Effects and Triggers
 
@@ -223,8 +225,8 @@ Everything lives under `Tools/CG Combat Framework`, and every window has a `Tool
 
 | Tool          | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Combat Studio   | One window with tabs for units, abilities, status effects, damage pipelines, and heal pipelines. Abilities, effects and pipelines are edited as an outline and detail view, with templates, search by building block, drag to reorder, copy and paste blocks, and keyboard shortcuts. Double clicking one of these assets opens it here. The Units tab is an overview of every unit prefab with problem checks and one click fixes, plus a wizard that makes a unit prefab from an archetype (Player, Enemy, Boss, Destructible, Summon, Training Dummy or Blank). Missing stat, resource and slot types are created for you |
-| Pipeline Tester | Runs a hit through a damage pipeline between two sandbox units and shows each step's numbers. Turn steps off, drag them into a new order, see the spread over many random hits, and try every order of the steps to see how much order matters                                                                                                                                                                                                                                                                                                                                                            |
+| Combat Studio   | One window with tabs for units, abilities, status effects, and health pipelines. Abilities, effects and pipelines are edited as an outline and detail view, with templates, search by building block, drag to reorder, copy and paste blocks, and keyboard shortcuts. Double clicking one of these assets opens it here. The Units tab is an overview of every unit prefab with problem checks and one click fixes, plus a wizard that makes a unit prefab from an archetype (Player, Enemy, Boss, Destructible, Summon, Training Dummy or Blank). Missing stat, resource and slot types are created for you |
+| Pipeline Tester | Runs a hit or a heal through a health pipeline between two sandbox units and shows each step's numbers. Turn steps off, drag them into a new order, see the spread over many random hits, and try every order of the steps to see how much order matters                                                                                                                                                                                                                                                                                                                                                            |
 | Database        | Every definition, pipeline and unit in the project, in collapsible category sections, as a grid or a sortable list with column toggles. It has a Name / ID / File toggle, duplicate ID warnings and a details panel                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Combat Doctor   | Easily find and fix issues with assets using the package                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Usage Finder    | Find any blocks being used by asset/script reference, or by block type and easily search and find any unused assets                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -273,7 +275,7 @@ Select this action in an OnKill trigger of an item. `Wallet` = your component.
 
 ### Custom Damage Step (backstab)
 
-Add your own custom damage step into the DamagePipeline in your inspector.
+Add your own custom damage step into the Damage Steps of a HealthPipeline in your inspector.
 
 The `IDamageStep` interface looks like:
 
@@ -306,6 +308,24 @@ public sealed class BackstabStep : IDamageStep
     }
 }
 
+```
+
+### Custom Step For Damage and Heals (amount cap)
+
+Implement `IPipelineStep` for a step that can go in both lists. It gets the parts damage and heals have in common. Use `calc.IsHeal` if it has to treat them differently.
+
+```csharp
+using CG.CombatFramework;
+using UnityEngine;
+
+[System.Serializable, TypeMenu("Shared/Cap Amount")]
+[BlockInfo("Limits how much one hit or heal can do.", Example = "Never more than 500 at once")]
+public sealed class CapAmountStep : IPipelineStep
+{
+    [SerializeField, Min(0f)] private float maximum = 500f;
+
+    public void Process(ref HealthCalculation calc) => calc.Amount = Mathf.Min(calc.Amount, maximum);
+}
 ```
 
 ### Custom Trigger (OnDash)
@@ -362,6 +382,7 @@ The `Amount` reaches a `TriggeredAmount` scaler, so an action could scale with t
 | `IUnitComponent`        | A new unit component with spawn/despawn/binding hooks |
 | `IDelivery`             | A new behavior when an ability successfully fires      |
 | `IDamageStep`           | A new calculation to be done on damage                |
+| `IPipelineStep`         | One calculation that works on both damage and heals   |
 | `IHealStep`             | A new calculation to be done on heals                 |
 | `IArrivalSequence`/`IDepartureSequence` | A sequence to happen when a unit arrives/leaves |
 | `IUnitView`             | A component that binds to a Unit (and likely displays info) |
@@ -474,10 +495,12 @@ Views implement `IUnitView` and never search for a unit, something binds a unit 
 public sealed class HealthBarView : MonoBehaviour, IUnitView 
 {
     [SerializeField] private Image fill;
+    [SerializeField] private Image healAbsorb;
 
     private IUnit unit;
     private IHealth health;
     private GameEventHandler<ResourceChangedEvent> changed;
+    private GameEventHandler<HealAbsorbChangedEvent> absorbChanged;
 
     /*
         Subscribe to the event we are going to use to update our HealthBar display
@@ -489,8 +512,11 @@ public sealed class HealthBarView : MonoBehaviour, IUnitView
         if(!unit.TryGet(out health)) return;
         this.unit = unit;
         changed ??= OnChanged;
+        absorbChanged ??= OnAbsorbChanged;
         unit.Events.Subscribe(changed);
+        unit.Events.Subscribe(absorbChanged);
         Show(health.Resource.Current, health.Resource.Max);
+        ShowAbsorb(unit.GetHealAbsorb());
     }
 
     /*
@@ -499,6 +525,7 @@ public sealed class HealthBarView : MonoBehaviour, IUnitView
     public void Unbind()
     {
         unit?.Events.Unsubscribe(changed);
+        unit?.Events.Unsubscribe(absorbChanged);
         unit = null;
         health = null;
     }
@@ -509,7 +536,15 @@ public sealed class HealthBarView : MonoBehaviour, IUnitView
         Show(evt.Change.New, evt.Change.Max);
     }
 
+    private void OnAbsorbChanged(in HealAbsorbChangedEvent evt) => ShowAbsorb(evt.Current);
+
     private void Show(float current, float max) => fill.fillAmount = max > 0f ? current / max : 0f;
+
+    private void ShowAbsorb(float amount)
+    {
+        float max = health.Resource.Max;
+        healAbsorb.fillAmount = max > 0f ? Mathf.Clamp01(amount / max) : 0f;
+    }
 }
 ```
 
@@ -607,7 +642,7 @@ public sealed class ScaleInArrival : MonoBehaviour, IArrivalSequence
 }
 ```
 
-If you return 0 in `Begin` it will skip (like if tags don't match). Units will hold the arrival tags until its longest arrival sequence is finished. Pairing arrival tags with something like an `Immune` tag and an `ImmuneWithTag` step in the DamagePipeline would effectively give spawn protection.
+If you return 0 in `Begin` it will skip (like if tags don't match). Units will hold the arrival tags until its longest arrival sequence is finished. Pairing arrival tags with something like an `Immune` tag and an `ImmuneWithTag` step in the HealthPipeline would effectively give spawn protection.
 `IDepartureSequence` works the same with a `DespawnReason`. 
 
 Sequences show in the Combat Studio and the unit wizard as parts, under a Sequences heading. See [Custom Unit Parts](#custom-unit-parts).
@@ -702,7 +737,7 @@ Each system has a profiler marker (`CG.Combat.*`).
 
 | Benchmark                                           | Median | Per             |
 | --------------------------------------------------- | ------ | --------------- |
-| Damage request through all 10 damage pipeline steps | 363ns  | hit             |
+| Damage request through all 10 damage pipeline steps | 445ns  | hit             |
 | Status effects, 1k units x 3 effects                | 0.37ms | frame           |
 | Sphere delivery among 200 units (~20 hits)          | 18µs   | delivery        |
 | 100 projectiles in flight                           | 0.24ms | simulation step |

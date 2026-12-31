@@ -88,7 +88,7 @@ namespace CG.CombatFramework.Editor
 
             { typeof(ArmorStep), "{armorStat} · halves at {halfAt}" },
             { typeof(HitChanceStep), "{hitChanceStat}" },
-            { typeof(CritStrikeStep), "{critChanceStat} · {critDamageStat}" },
+            { typeof(CritStrikeStep), "{critChanceStat} · {critMultiplierStat}" },
             { typeof(DamageResistanceStep), "cap {cap:%}" },
             { typeof(EvadeStep), "{evadeChance} · cap {cap:%}" },
             { typeof(FlatReductionStep), "{reduction}" },
@@ -98,9 +98,8 @@ namespace CG.CombatFramework.Editor
             { typeof(MinimumDamageStep), "{minimum} · {minimumShare?:%} of hit" },
             { typeof(ShieldAbsorbStep), "{shield} · {absorbShare:%}" },
 
-            { typeof(BlockHealWithTagStep), "{tag}" },
-            { typeof(CritHealStep), "{critChanceStat} · {critHealingStat}" },
-            { typeof(HealingStatsStep), "{healingDoneStat} · {healingReceivedStat}" },
+            { typeof(HealAbsorbStep), "" },
+            { typeof(StatMultiplierStep), "{sourceStat} · {targetStat}" },
 
             { typeof(DecayRegen), "-{perSecond}/s · floor {floorPercent?:%}" },
             { typeof(DelayAfterLoss), "{delay}s · {then}" },
@@ -109,6 +108,7 @@ namespace CG.CombatFramework.Editor
             { typeof(RampUpRegen), "{startPerSecond}→{fullPerSecond}/s" },
 
             { typeof(ActionsBehavior), "{when} · {actions} actions" },
+            { typeof(HealAbsorbBehavior), "{amount}" },
             { typeof(StatModifiersBehavior), "{modifiers} modifiers" },
             { typeof(WhileBehavior), "{effect} · {conditions} conditions" },
 

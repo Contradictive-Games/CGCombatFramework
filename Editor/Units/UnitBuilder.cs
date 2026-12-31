@@ -31,12 +31,21 @@ namespace CG.CombatFramework.Editor
         {
             (typeof(ArmorStep), "armorStat", new[] { "Armor" }, typeof(StatType)),
             (typeof(CritStrikeStep), "critChanceStat", new[] { "Crit Chance", "Critical Chance" }, typeof(StatType)),
-            (typeof(CritStrikeStep), "critDamageStat", new[] { "Crit Damage", "Critical Damage" }, typeof(StatType)),
+            (typeof(CritStrikeStep), "critMultiplierStat", new[] { "Crit Damage", "Critical Damage" }, typeof(StatType)),
             (typeof(EvadeStep), "evadeChance", new[] { "Evade Chance", "Evade", "Dodge Chance" }, typeof(StatType)),
             (typeof(FlatReductionStep), "reduction", new[] { "Toughness", "Flat Reduction" }, typeof(StatType)),
             (typeof(HitboxMultiplierStep), "weakPointBonus", new[] { "Weak Point Bonus" }, typeof(StatType)),
             (typeof(ShieldAbsorbStep), "shield", new[] { "Shield" }, typeof(ResourceType)),
             (typeof(ImmuneWithTagStep), "tag", new[] { "Invulnerable" }, typeof(CombatTag))
+        };
+
+        private static readonly (Type step, string field, string[] names, Type asset)[] healWiring =
+        {
+            (typeof(CritStrikeStep), "critChanceStat", new[] { "Heal Crit Chance", "Crit Chance", "Critical Chance" }, typeof(StatType)),
+            (typeof(CritStrikeStep), "critMultiplierStat", new[] { "Crit Healing", "Heal Crit Multiplier" }, typeof(StatType)),
+            (typeof(StatMultiplierStep), "sourceStat", new[] { "Healing Done" }, typeof(StatType)),
+            (typeof(StatMultiplierStep), "targetStat", new[] { "Healing Received" }, typeof(StatType)),
+            (typeof(ImmuneWithTagStep), "tag", new[] { "Heal Block", "HealBlock" }, typeof(CombatTag))
         };
 
         public static string FolderFor(UnitBlueprint b)
@@ -70,8 +79,8 @@ namespace CG.CombatFramework.Editor
 
             if(b.Has(UnitPart.Health))
             {
-                if(b.Pipeline == PipelineMode.NewFromTemplate) files.Add(new PlannedFile("Damage Pipeline", $"{name} Pipeline", $"{folder}/{name} Pipeline.asset", BuiltInStyles.Of(typeof(DamagePipeline)), true));
-                else if(b.Pipeline == PipelineMode.Existing && b.ExistingPipeline != null) files.Add(new PlannedFile("Damage Pipeline", StudioKinds.NameOf(b.ExistingPipeline), AssetDatabase.GetAssetPath(b.ExistingPipeline), BuiltInStyles.Of(typeof(DamagePipeline)), false));
+                if(b.Pipeline == PipelineMode.NewFromTemplate) files.Add(new PlannedFile("Health Pipeline", $"{name} Pipeline", $"{folder}/{name} Pipeline.asset", BuiltInStyles.Of(typeof(HealthPipeline)), true));
+                else if(b.Pipeline == PipelineMode.Existing && b.ExistingPipeline != null) files.Add(new PlannedFile("Health Pipeline", StudioKinds.NameOf(b.ExistingPipeline), AssetDatabase.GetAssetPath(b.ExistingPipeline), BuiltInStyles.Of(typeof(HealthPipeline)), false));
             }
 
             var seen = new HashSet<string>();
@@ -106,7 +115,7 @@ namespace CG.CombatFramework.Editor
             {
                 if(string.IsNullOrWhiteSpace(b.HealthResource)) errors.Add("Health needs a resource to use as its health pool");
                 else if(!b.ResourceLabels().Any(label => DefinitionAssets.Key(label) == DefinitionAssets.Key(b.HealthResource))) errors.Add($"There's no '{b.HealthResource}' resource for Health to use");
-                if(b.Pipeline == PipelineMode.Existing && b.ExistingPipeline == null) errors.Add("Pick a damage pipeline, or choose None or New From Template");
+                if(b.Pipeline == PipelineMode.Existing && b.ExistingPipeline == null) errors.Add("Pick a health pipeline, or choose None or New From Template");
             }
             if(b.Profile == ProfileMode.ExistingProfile && b.ExistingProfile == null && (b.Has(UnitPart.Stats) || b.Has(UnitPart.Resources))) errors.Add("Pick a stat profile, or make a new one");
             if(b.Body == BodyShape.Model && b.Model == null) errors.Add("Pick a model, or choose another body");
@@ -118,7 +127,7 @@ namespace CG.CombatFramework.Editor
             var warnings = new List<string>();
             if(!b.Collider && b.Body != BodyShape.Model && b.Hitboxes.Count == 0) warnings.Add("Without a collider or hitboxes, targeting and projectiles can't hit this unit");
             if(b.Collider && b.Hitboxes.Count > 0 && b.Body != BodyShape.None) warnings.Add("Hitboxes sit inside the body collider. Put the body collider on a layer your targeting skips so the hitboxes get hit");
-            if(b.Has(UnitPart.Health) && b.Pipeline == PipelineMode.None) warnings.Add("No damage pipeline, so damage is applied as-is");
+            if(b.Has(UnitPart.Health) && b.Pipeline == PipelineMode.None) warnings.Add("No health pipeline, so damage and heals are applied as-is");
             if(b.Stats.Any(s => s.Type == null && string.IsNullOrWhiteSpace(s.Name))) warnings.Add("A stat row has no type or name and will be skipped");
             if(b.Has(UnitPart.Loadout) && b.Loadout.Any(l => l.Slot == null && string.IsNullOrWhiteSpace(l.SlotName))) warnings.Add("A loadout row has no slot and will be skipped");
             foreach(var name in b.CustomParts)
@@ -161,7 +170,7 @@ namespace CG.CombatFramework.Editor
             var profile = b.Profile == ProfileMode.ExistingProfile ? b.ExistingProfile : null;
             if(NeedsProfile(b)) profile = BuildProfile(b, folder, types, name, made);
 
-            DamagePipeline pipeline = null;
+            HealthPipeline pipeline = null;
             if(b.Has(UnitPart.Health))
             {
                 if(b.Pipeline == PipelineMode.Existing) pipeline = b.ExistingPipeline;
@@ -190,6 +199,7 @@ namespace CG.CombatFramework.Editor
                     {
                         s.FindProperty("healthType").objectReferenceValue = healthType;
                         s.FindProperty("pipeline").objectReferenceValue = pipeline;
+                        s.FindProperty("healPipeline").objectReferenceValue = b.HealPipeline;
                         s.FindProperty("deadTag").objectReferenceValue = b.DeadTag;
                     });
                 }
@@ -317,27 +327,36 @@ namespace CG.CombatFramework.Editor
             return new[] { rule };
         }
 
-        private static DamagePipeline BuildPipeline(UnitBlueprint b, string folder, string name, UnitStatProfile profile)
+        private static HealthPipeline BuildPipeline(UnitBlueprint b, string folder, string name, UnitStatProfile profile)
         {
             var templates = StudioTemplates.Pipelines;
-            var pipeline = DefinitionAssets.Create<DamagePipeline>(folder, $"{name} Pipeline");
+            var pipeline = DefinitionAssets.Create<HealthPipeline>(folder, $"{name} Pipeline");
             if(templates.Length > 0) templates[Mathf.Clamp(b.PipelineTemplate, 0, templates.Length - 1)].Build(pipeline);
             if(b.WirePipeline) Wire(pipeline, profile);
             EditorUtility.SetDirty(pipeline);
             return pipeline;
         }
 
-        private static void Wire(DamagePipeline pipeline, UnitStatProfile profile)
+        private static void Wire(HealthPipeline pipeline, UnitStatProfile profile)
         {
-            foreach(var step in pipeline.Steps ?? Array.Empty<IDamageStep>())
+            foreach(var step in pipeline.DamageSteps ?? Array.Empty<IDamageStep>())
             {
-                if(step == null) continue;
-                foreach(var (type, field, names, asset) in wiring)
-                {
-                    if(type != step.GetType()) continue;
-                    var value = Lookup(asset, names, profile);
-                    if(value != null) StudioTemplates.Set(step, field, value);
-                }
+                Wire(step, profile, wiring);
+            }
+            foreach(var step in pipeline.HealSteps ?? Array.Empty<IHealStep>())
+            {
+                Wire(step, profile, healWiring);
+            }
+        }
+
+        private static void Wire(object step, UnitStatProfile profile, (Type step, string field, string[] names, Type asset)[] rules)
+        {
+            if(step == null) return;
+            foreach(var (type, field, names, asset) in rules)
+            {
+                if(type != step.GetType()) continue;
+                var value = Lookup(asset, names, profile);
+                if(value != null) StudioTemplates.Set(step, field, value);
             }
         }
 

@@ -5,6 +5,8 @@ namespace CG.CombatFramework.Editor
 {
     internal enum RollMode { Random, AlwaysSucceed, AlwaysFail }
 
+    internal enum TesterMode { Damage, Heal }
+
     [Serializable]
     internal struct StatValue
     {
@@ -42,18 +44,23 @@ namespace CG.CombatFramework.Editor
     [Serializable]
     internal sealed class TesterSettings
     {
+        [Tooltip("Which steps to run: the pipeline's damage steps or its heal steps")]
+        public TesterMode Mode;
         [Tooltip("Leave empty to use the defender's own pipeline")]
-        public DamagePipeline Pipeline;
+        public HealthPipeline Pipeline;
         [Min(0f)] public float Amount = 20f;
         public DamageType DamageType;
         public DamageFlags Flags;
+        public HealFlags HealFlags;
+        [Range(0f, 1f), Tooltip("Share of max health the target has before the heal")]
+        public float StartHealth = 0.5f;
         [Tooltip("Optional definition passed as the cause, e.g. the ability that hit")]
         public GameDefinition Cause;
         [Tooltip("Hit a hitbox so Hitbox Multiplier steps have something to read")]
         public bool UseHitbox;
         [Min(0f)] public float HitboxMultiplier = 2f;
         public CombatTag HitZone;
-        [Tooltip("The defender hits itself, for self damage rules")]
+        [Tooltip("The defender hits or heals itself")]
         public bool SelfHit;
         public RollMode Rolls = RollMode.Random;
         public int Seed = 1;
@@ -61,6 +68,7 @@ namespace CG.CombatFramework.Editor
         public SandboxSetup Attacker = new();
         public SandboxSetup Defender = new();
 
-        public DamagePipeline EffectivePipeline => Pipeline != null ? Pipeline : UnitLibrary.PipelineOf(Defender.Unit);
+        public bool IsHeal => Mode == TesterMode.Heal;
+        public HealthPipeline EffectivePipeline => Pipeline != null ? Pipeline : IsHeal ? UnitLibrary.HealPipelineOf(Defender.Unit) : UnitLibrary.PipelineOf(Defender.Unit);
     }
 }

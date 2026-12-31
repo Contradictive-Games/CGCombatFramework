@@ -9,7 +9,7 @@ namespace CG.CombatFramework.Editor
     internal sealed class StepTrace
     {
         public int Index;
-        public IDamageStep Step;
+        public object Step;
         public bool Muted;
         public bool Skipped;
         public float Before;
@@ -36,7 +36,8 @@ namespace CG.CombatFramework.Editor
         public float HealthMax;
 
         public bool HasHealth => HealthBefore >= 0f;
-        public float HealthAfter => Mathf.Max(0f, HealthBefore - Final);
+        public bool IsHeal;
+        public float HealthAfter => IsHeal ? Mathf.Min(HealthMax, HealthBefore + Final) : Mathf.Max(0f, HealthBefore - Final);
     }
 
     internal sealed class SampleStats
@@ -101,7 +102,7 @@ namespace CG.CombatFramework.Editor
             }
         }
 
-        public SimulationRun Trace(IReadOnlyList<IDamageStep> steps, IReadOnlyList<int> order, ICollection<int> muted, TesterRandom random)
+        public SimulationRun Trace(IReadOnlyList<object> steps, IReadOnlyList<int> order, ICollection<int> muted, TesterRandom random)
         {
             var run = new SimulationRun();
             random.Recording = true;
@@ -110,7 +111,7 @@ namespace CG.CombatFramework.Editor
             return run;
         }
 
-        public SampleStats Sample(IReadOnlyList<IDamageStep> steps, IReadOnlyList<int> order, ICollection<int> muted, int count, int seed)
+        public SampleStats Sample(IReadOnlyList<object> steps, IReadOnlyList<int> order, ICollection<int> muted, int count, int seed)
         {
             count = Mathf.Max(1, count);
             var random = new TesterRandom(RollMode.Random, seed);
@@ -138,7 +139,7 @@ namespace CG.CombatFramework.Editor
             return stats;
         }
 
-        public List<OrderGroup> Explore(IReadOnlyList<IDamageStep> steps, IReadOnlyList<int> order, ICollection<int> muted, RollMode mode, int samples, int seed)
+        public List<OrderGroup> Explore(IReadOnlyList<object> steps, IReadOnlyList<int> order, ICollection<int> muted, RollMode mode, int samples, int seed)
         {
             var active = new List<int>();
             foreach(int index in order)
@@ -201,20 +202,25 @@ namespace CG.CombatFramework.Editor
             Object.DestroyImmediate(hitboxObject);
         }
 
-        private DamageCalculation Execute(IReadOnlyList<IDamageStep> steps, IReadOnlyList<int> order, ICollection<int> muted, TesterRandom random, SimulationRun run)
+        private HealthCalculation Execute(IReadOnlyList<object> steps, IReadOnlyList<int> order, ICollection<int> muted, TesterRandom random, SimulationRun run)
         {
             attacker.Resources.Reset();
             defender.Resources.Reset();
+            bool heals = settings.IsHeal;
+            if(heals && defender.Resources.TryGet(health, out var pool)) pool.Set(pool.Max * settings.StartHealth);
 
             IUnit source = settings.SelfHit ? defender : attacker;
-            var hit = new HitData(defender.Transform.position, Vector3.up, Vector3.forward, settings.UseHitbox ? hitbox : null);
+            var hit = new HitData(defender.Transform.position, Vector3.up, Vector3.forward, settings.UseHitbox && !settings.IsHeal ? hitbox : null);
             var context = new ActionContext(source, settings.Cause, defender, in hit, 1f, 1, 0, random);
             var request = new DamageRequest(settings.Amount, settings.DamageType, in context, settings.Flags);
-            var calc = new DamageCalculation(in request, defender);
+            var damage = new DamageCalculation(in request, defender);
+            var heal = new HealCalculation(new HealRequest(settings.Amount, in context, settings.HealFlags), defender);
+            ref var calc = ref (heals ? ref heal.Shared : ref damage.Shared);
 
             if(run != null)
             {
                 run.Requested = settings.Amount;
+                run.IsHeal = heals;
                 run.Health = health;
                 run.HealthBefore = defender.Resources.Current(health);
                 run.HealthMax = defender.Resources.Max(health);
@@ -244,7 +250,8 @@ namespace CG.CombatFramework.Editor
                 float absorbed = calc.Absorbed;
                 try
                 {
-                    step.Process(ref calc);
+                    if(heals) ((IHealStep)step).Process(ref heal);
+                    else ((IDamageStep)step).Process(ref damage);
                 }
                 catch(Exception exception)
                 {

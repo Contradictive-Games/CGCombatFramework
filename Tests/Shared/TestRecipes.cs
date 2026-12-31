@@ -139,7 +139,7 @@ namespace CG.CombatFramework.Tests
         }
 
         /// <summary>Every built-in step, in the recommended order, on a hit that goes all the way through.</summary>
-        public static DamagePipeline FullPipeline(TestAssets assets, FakeUnit target)
+        public static HealthPipeline FullPipeline(TestAssets assets, FakeUnit target)
         {
             var stat = assets.Stat("Any");
             var shieldType = assets.Make<ResourceType>("Shield");
@@ -147,8 +147,8 @@ namespace CG.CombatFramework.Tests
             target.Add(resources);
             resources.Add(shieldType, 1e9f, 1e9f); // never runs out during a measurement
 
-            var pipeline = assets.Make<DamagePipeline>();
-            pipeline.Steps = new IDamageStep[]
+            var pipeline = assets.Make<HealthPipeline>();
+            pipeline.DamageSteps = new IDamageStep[]
             {
                 new FriendlyFireStep(),
                 TestRecipes.Configure(new ImmuneWithTagStep(), ("tag", assets.Tag("State.Invulnerable"))),

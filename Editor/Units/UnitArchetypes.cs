@@ -129,6 +129,7 @@ namespace CG.CombatFramework.Editor
             var pipeline = UnitLibrary.PipelineOf(prefab);
             b.Pipeline = pipeline != null ? PipelineMode.Existing : PipelineMode.None;
             b.ExistingPipeline = pipeline;
+            b.HealPipeline = UnitLibrary.HealOverrideOf(prefab);
             b.DeadTag = UnitLibrary.Read<CombatTag>(health, "deadTag");
             b.InnateEffects = UnitLibrary.ReadArray<StatusEffectDefinition>(prefab.GetComponent<StatusEffectsComponent>(), "innateEffects");
 
@@ -183,11 +184,11 @@ namespace CG.CombatFramework.Editor
             }
         }
 
-        private static DamagePipeline FirstPipeline()
+        private static HealthPipeline FirstPipeline()
         {
-            foreach(var guid in UnityEditor.AssetDatabase.FindAssets("t:DamagePipeline"))
+            foreach(var guid in UnityEditor.AssetDatabase.FindAssets("t:HealthPipeline"))
             {
-                var found = UnityEditor.AssetDatabase.LoadAssetAtPath<DamagePipeline>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+                var found = UnityEditor.AssetDatabase.LoadAssetAtPath<HealthPipeline>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
                 if(found != null) return found;
             }
             return null;

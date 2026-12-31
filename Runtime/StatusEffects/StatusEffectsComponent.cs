@@ -80,6 +80,7 @@ namespace CG.CombatFramework
                 {
                     int previous = existing.Restack(stacks, power);
                     if (existing.Stacks != previous) existing.NotifyStacksChanged(previous);
+                    if (existing.IsActive) existing.NotifyReapplied(previous);
                     if (!existing.IsActive) return default;
                     RaiseApplied(existing, previous);
                     return new StatusEffectHandle(existing);

@@ -116,7 +116,7 @@ namespace CG.CombatFramework.Editor
             actions.AddToClassList("cg-card__actions");
             switch(asset)
             {
-                case DamagePipeline pipeline:
+                case HealthPipeline pipeline:
                     actions.Add(CardButton("Test", "Open this pipeline in the Pipeline Tester", () => PipelineTesterWindow.Open(pipeline)));
                     break;
                 case AbilityDefinition ability:

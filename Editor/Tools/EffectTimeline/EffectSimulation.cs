@@ -18,11 +18,13 @@ namespace CG.CombatFramework.Editor
         [Min(0f), Tooltip("Seconds to simulate. 0 = until the effect ends, up to 60s")] public float Duration;
         [Range(10, 240), Tooltip("Simulation steps per second")] public int TickRate = 60;
         [Tooltip("Damage and heals on the host go through its pipeline")] public bool UsePipeline = true;
-        [Tooltip("Leave empty to use the host's own pipeline")] public DamagePipeline Pipeline;
+        [Tooltip("Leave empty to use the host's own pipeline")] public HealthPipeline Pipeline;
         [Min(0f), Tooltip("The source hits the host this often. 0 = never. Good for testing On Damage Taken triggers")] public float IncomingEvery;
         [Min(0f)] public float IncomingDamage = 10f;
         [Min(0f), Tooltip("The host hits the source this often. 0 = never. Good for testing On Damage Dealt triggers")] public float OutgoingEvery;
         [Min(0f)] public float OutgoingDamage = 10f;
+        [Min(0f), Tooltip("The source heals the host this often. 0 = never. Good for testing Heal Absorb and On Healed triggers")] public float HealEvery;
+        [Min(0f)] public float HealAmount = 10f;
         public int Seed = 1;
         public SandboxSetup Host = new();
         public SandboxSetup Source = new();
@@ -95,11 +97,11 @@ namespace CG.CombatFramework.Editor
     {
         private readonly SandboxUnit owner;
         private readonly IResource resource;
-        private readonly DamagePipeline pipeline;
-        private readonly HealPipeline healPipeline;
+        private readonly HealthPipeline pipeline;
+        private readonly HealthPipeline healPipeline;
         private readonly ListenerList<IHealthListener> listeners = new();
 
-        public SandboxHealth(SandboxUnit owner, IResource resource, DamagePipeline pipeline, HealPipeline healPipeline)
+        public SandboxHealth(SandboxUnit owner, IResource resource, HealthPipeline pipeline, HealthPipeline healPipeline)
         {
             this.owner = owner;
             this.resource = resource;
@@ -132,12 +134,16 @@ namespace CG.CombatFramework.Editor
 
         public HealResult ApplyHeal(in HealRequest request)
         {
-            if (IsDead || resource == null) return HealResult.Ignored();
+            if (IsDead || resource == null || request.Amount <= 0f) return HealResult.Ignored();
+
             var calc = healPipeline != null ? healPipeline.Run(in request, owner) : new HealCalculation(in request, owner);
+            if (IsDead) return HealResult.Ignored();
             float healed = resource.Add(calc.Amount, ChangeReason.Heal, request.Context);
-            if (healed <= 0f) return HealResult.Ignored();
-            var result = new HealResult(healed, calc.Amount - healed, calc.IsCrit, in request.Context);
-            GameEvents.Raise(owner, new HealReceivedEvent(owner, request.Context.SourceUnit, in result));
+            if (healed <= 0f && calc.Absorbed <= 0f && !calc.IsCancelled) return HealResult.Ignored();
+
+            var result = new HealResult(healed, calc.Amount - healed, calc.IsCrit, in request.Context, calc.Absorbed, calc.Result);
+            var source = request.Context.SourceUnit;
+            GameEvents.Raise(owner, new HealReceivedEvent(owner, source, in result));
             return result;
         }
 
@@ -211,7 +217,7 @@ namespace CG.CombatFramework.Editor
                 host.Load(settings.Host, "Host");
                 source.Load(settings.Source, "Source");
                 var pipeline = settings.UsePipeline ? settings.Pipeline != null ? settings.Pipeline : UnitLibrary.PipelineOf(settings.Host.Unit) : null;
-                var healPipeline = settings.UsePipeline ? UnitLibrary.HealPipelineOf(settings.Host.Unit) : null;
+                var healPipeline = settings.UsePipeline ? settings.Pipeline != null ? settings.Pipeline : UnitLibrary.HealPipelineOf(settings.Host.Unit) : null;
                 var hostHealth = Health(host, settings.Host, pipeline, healPipeline, out bool virtualPool);
                 var sourceHealth = Health(source, settings.Source, null, null, out _);
                 hostEffects = Effects(host);
@@ -232,6 +238,7 @@ namespace CG.CombatFramework.Editor
                 int applied = 0;
                 float nextIncoming = settings.IncomingEvery;
                 float nextOutgoing = settings.OutgoingEvery;
+                float nextHeal = settings.HealEvery;
                 float quietSince = -1f;
                 clock = 0f;
                 report.Health.Add(new Vector2(0f, hostHealth.Resource?.Current ?? 0f));
@@ -255,6 +262,11 @@ namespace CG.CombatFramework.Editor
                     {
                         Hit(host, source, sourceHealth, settings.OutgoingDamage, report, clock, true);
                         nextOutgoing += settings.OutgoingEvery;
+                    }
+                    if (settings.HealEvery > 0f && clock + 0.00001f >= nextHeal)
+                    {
+                        hostHealth.ApplyHeal(settings.HealAmount, new ActionContext(source, null, host));
+                        nextHeal += settings.HealEvery;
                     }
 
                     hostEffects.Tick(step);
@@ -294,7 +306,7 @@ namespace CG.CombatFramework.Editor
                 report.Duration = clock;
                 if (report.EndedAt < 0f && hostEffects.Has(effect)) report.Notes.Add(settings.Duration > 0f ? $"Still active after {settings.Duration:0.#}s" : $"Still active after {k_AutoLimit:0}s, so it may be permanent");
                 if (effect.IsPermanent && settings.Duration <= 0f) report.Notes.Add("This effect is permanent, so it only ends when dispelled or the host dies");
-                if (pipeline == null && settings.UsePipeline) report.Notes.Add("The host has no damage pipeline, so damage isn't reduced");
+                if (pipeline == null && settings.UsePipeline) report.Notes.Add("The host has no health pipeline, so damage and heals are applied as-is");
                 if (virtualPool) report.Notes.Add("The host has no health pool, so damage is counted against a very large one");
             }
             finally
@@ -313,7 +325,7 @@ namespace CG.CombatFramework.Editor
             return report;
         }
 
-        private static SandboxHealth Health(SandboxUnit unit, SandboxSetup setup, DamagePipeline pipeline, HealPipeline healPipeline, out bool virtualPool)
+        private static SandboxHealth Health(SandboxUnit unit, SandboxSetup setup, HealthPipeline pipeline, HealthPipeline healPipeline, out bool virtualPool)
         {
             virtualPool = false;
             var type = UnitLibrary.HealthOf(setup.Unit);
@@ -385,7 +397,7 @@ namespace CG.CombatFramework.Editor
             {
                 float healed = evt.Result.Healed;
                 report.Healed += healed;
-                report.Events.Add(new EffectEvent { Time = now(), Kind = EffectEventKind.Heal, Amount = healed, Text = $"Host heals {healed:0.##}" });
+                report.Events.Add(new EffectEvent { Time = now(), Kind = EffectEventKind.Heal, Amount = healed, Text = $"Host heals {healed:0.##}{Extra(evt.Result)}" });
             });
             host.Events.Subscribe<DiedEvent>((in DiedEvent evt) =>
             {
@@ -402,8 +414,14 @@ namespace CG.CombatFramework.Editor
             {
                 float healed = evt.Result.Healed;
                 report.HealedSource += healed;
-                report.Events.Add(new EffectEvent { Time = now(), Kind = EffectEventKind.Heal, Amount = healed, OnSource = true, Text = $"Source heals {healed:0.##}" });
+                report.Events.Add(new EffectEvent { Time = now(), Kind = EffectEventKind.Heal, Amount = healed, OnSource = true, Text = $"Source heals {healed:0.##}{Extra(evt.Result)}" });
             });
+        }
+
+        private static string Extra(HealResult result)
+        {
+            if (!result.Landed) return $" ({result.Result})";
+            return (result.IsCrit ? " (crit)" : string.Empty) + (result.Absorbed > 0f ? $" ({result.Absorbed:0.##} absorbed)" : string.Empty);
         }
 
         private static void Hit(SandboxUnit from, SandboxUnit to, SandboxHealth health, float amount, EffectReport report, float time, bool outgoing)

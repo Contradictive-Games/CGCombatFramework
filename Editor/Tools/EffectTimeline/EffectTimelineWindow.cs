@@ -137,9 +137,9 @@ namespace CG.CombatFramework.Editor
                 sim.Add(Field(name));
             }
 
-            scroll.Add(CombatEditorStyles.Section("Hits", "cg-effect-timeline-hits", out var hits));
-            hits.Add(CombatEditorStyles.Text("Optional hits between the host and the source, for trigger behaviors like thorns or lifesteal", "cg-note"));
-            foreach(var name in new[] { "IncomingEvery", "IncomingDamage", "OutgoingEvery", "OutgoingDamage" })
+            scroll.Add(CombatEditorStyles.Section("Hits and Heals", "cg-effect-timeline-hits", out var hits));
+            hits.Add(CombatEditorStyles.Text("Optional hits and heals between the host and the source, for behaviors like thorns, lifesteal or heal absorb", "cg-note"));
+            foreach(var name in new[] { "IncomingEvery", "IncomingDamage", "OutgoingEvery", "OutgoingDamage", "HealEvery", "HealAmount" })
             {
                 hits.Add(Field(name));
             }

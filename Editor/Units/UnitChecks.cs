@@ -60,7 +60,7 @@ namespace CG.CombatFramework.Editor
                     issues.Add(new UnitIssue($"{StudioKinds.NameOf(healthType)} isn't in {StudioKinds.NameOf(resourceProfile)}, so the unit can't take damage", HelpBoxMessageType.Error, "Add to Profile",
                         () => AddResource(resourceProfile, healthType)));
                 }
-                if(UnitLibrary.PipelineOf(prefab) == null) issues.Add(new UnitIssue("No damage pipeline, so damage is applied as-is", HelpBoxMessageType.Info));
+                if(UnitLibrary.PipelineOf(prefab) == null) issues.Add(new UnitIssue("No health pipeline, so damage and heals are applied as-is", HelpBoxMessageType.Info));
             }
 
             if(stats != null && statProfile == null) issues.Add(new UnitIssue("Stats has no profile, so every stat uses its default", HelpBoxMessageType.Warning));

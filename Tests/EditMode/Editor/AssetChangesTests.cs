@@ -36,7 +36,7 @@ namespace CG.CombatFramework.Tests
         public void Pipelines_AreCombatPaths()
         {
             string path = $"{k_Folder}/Pipeline.asset";
-            AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<DamagePipeline>(), path);
+            AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<HealthPipeline>(), path);
             Assert.IsTrue(AssetChanges.IsCombatPath(path));
         }
 

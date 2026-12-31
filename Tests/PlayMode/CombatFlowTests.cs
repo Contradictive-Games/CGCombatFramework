@@ -196,5 +196,100 @@ namespace CG.CombatFramework.Tests
             Assert.AreEqual(200f, health.Max, 0.001f, "the second life must not stack or lose the bonus");
             Assert.AreEqual(200f, health.Current, 0.001f);
         }
+
+        [Test]
+        public void Heal_RunsThroughTheHealSteps_AndReviveSkipsIt()
+        {
+            var block = world.Assets.Tag("State.HealBlock");
+            var crit = world.Assets.Stat("Heal Crit", 1f);
+            var received = world.Assets.Stat("Healing Received", 1f);
+            world.Profile.Stats = new[]
+            {
+                new StatEntry { Type = world.MaxHealth, BaseValue = 100f },
+                new StatEntry { Type = crit, BaseValue = 1f },
+                new StatEntry { Type = received, BaseValue = 0.5f }
+            };
+            var pipeline = world.Assets.Make<HealthPipeline>();
+            pipeline.HealSteps = new IHealStep[]
+            {
+                TestRecipes.Configure(new ImmuneWithTagStep(), ("tag", block)),
+                TestRecipes.Configure(new StatMultiplierStep(), ("targetStat", received)),
+                TestRecipes.Configure(new CritStrikeStep(), ("critChanceStat", crit), ("defaultMultiplier", 3f), ("ignorePeriodic", true))
+            };
+            var shared = world.Assets.Make<HealthPipeline>();
+            shared.HealSteps = new IHealStep[] { TestRecipes.Configure(new StatMultiplierStep(), ("targetStat", world.Assets.Stat("Never", 0f))) };
+            var template = world.CreateTemplate(pipeline: shared);
+            TestAssets.Set(template.GetComponent<HealthComponent>(), "healPipeline", pipeline);
+            var unit = world.Spawn(template);
+            var health = Get<IHealth>(unit);
+            var ctx = new ActionContext(unit, null, unit);
+            int events = 0;
+            bool crits = false;
+            unit.Events.Subscribe<HealReceivedEvent>((in HealReceivedEvent evt) =>
+            {
+                events++;
+                crits = evt.Result.IsCrit;
+            });
+            health.ApplyDamage(Hit(unit, unit, 50f));
+
+            var healed = health.ApplyHeal(20f, in ctx);
+            Assert.AreEqual(30f, healed.Healed, 0.001f);
+            Assert.IsTrue(crits);
+            healed = health.ApplyHeal(new HealRequest(10f, in ctx, HealFlags.Periodic));
+            Assert.AreEqual(5f, healed.Healed, 0.001f);
+            Assert.IsFalse(crits);
+            healed = health.ApplyHeal(20f, in ctx);
+            Assert.AreEqual(15f, healed.Healed, 0.001f);
+            Assert.AreEqual(15f, healed.Overheal, 0.001f, "overheal is measured after the pipeline");
+            Assert.AreEqual(3, events);
+
+            health.ApplyDamage(Hit(unit, unit, 50f));
+            unit.Tags.Add(block);
+            var blocked = health.ApplyHeal(20f, in ctx);
+            Assert.AreEqual(0f, blocked.Healed);
+            Assert.AreEqual(HitResult.Immune, blocked.Result);
+            Assert.AreEqual(4, events, "a blocked heal is raised, so the UI can show it");
+
+            health.Kill(default);
+            health.Revive(0.5f);
+            Assert.AreEqual(50f, health.Resource.Current, 0.001f);
+        }
+
+        [Test]
+        public void HealAbsorb_IsRaisedWithTheHeal_AndOnHealedIgnoresIt()
+        {
+            var absorbed = world.Assets.Effect("Wound", duration: 10f, behaviors: TestRecipes.Configure(new HealAbsorbBehavior(), ("amount", new ScalableValue(30f))));
+            var pipeline = world.Assets.Make<HealthPipeline>();
+            pipeline.HealSteps = new IHealStep[] { new HealAbsorbStep() };
+            var unit = world.Spawn(world.CreateTemplate(pipeline: pipeline));
+            var health = Get<IHealth>(unit);
+            var ctx = new ActionContext(unit, null, unit);
+            HealResult seen = default;
+            int events = 0;
+            unit.Events.Subscribe<HealReceivedEvent>((in HealReceivedEvent evt) =>
+            {
+                events++;
+                seen = evt.Result;
+            });
+            health.ApplyDamage(Hit(unit, unit, 50f));
+            Get<IStatusEffects>(unit).Apply(absorbed, unit);
+            var healed = world.Assets.Tag("Healed");
+            var grant = world.Assets.Effect("Healed", duration: 5f);
+            grant.GrantedTags = new[] { healed };
+            var listener = world.Assets.Effect("Listener", behaviors: TestRecipes.Configure(new OnHealedTrigger(), ("actions", new IAction[] { TestRecipes.Configure(new ApplyStatusEffectAction(), ("effect", grant)) })));
+            Get<IStatusEffects>(unit).Apply(listener, unit);
+
+            health.ApplyHeal(20f, in ctx);
+            Assert.AreEqual(1, events);
+            Assert.AreEqual(20f, seen.Absorbed, 0.001f);
+            Assert.AreEqual(0f, seen.Healed);
+            Assert.IsFalse(unit.Tags.Has(healed));
+
+            health.ApplyHeal(20f, in ctx);
+            Assert.AreEqual(10f, seen.Absorbed, 0.001f);
+            Assert.AreEqual(10f, seen.Healed, 0.001f);
+            Assert.AreEqual(60f, health.Resource.Current, 0.001f);
+            Assert.IsTrue(unit.Tags.Has(healed));
+        }
     }
 }

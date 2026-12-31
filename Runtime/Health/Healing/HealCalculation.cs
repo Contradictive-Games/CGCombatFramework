@@ -3,25 +3,41 @@ namespace CG.CombatFramework
     public struct HealCalculation
     {
         public readonly HealRequest Request;
-        public readonly IUnit TargetUnit;
-        public float Amount;
-        public bool IsCrit;
+        public HealthCalculation Shared;
 
         public HealCalculation(in HealRequest request, IUnit targetUnit)
         {
             Request = request;
-            TargetUnit = targetUnit;
-            Amount = request.Amount;
-            IsCrit = false;
-            IsBlocked = false;
+            Shared = new HealthCalculation(in request, targetUnit);
         }
 
-        public bool IsBlocked { get; private set; }
+        public readonly IUnit TargetUnit => Shared.TargetUnit;
+        public readonly bool IsCancelled => Shared.IsCancelled;
 
-        public void Block()
+        public float Amount
         {
-            IsBlocked = true;
-            Amount = 0f;
+            readonly get => Shared.Amount;
+            set => Shared.Amount = value;
         }
+
+        public float Absorbed
+        {
+            readonly get => Shared.Absorbed;
+            set => Shared.Absorbed = value;
+        }
+
+        public bool IsCrit
+        {
+            readonly get => Shared.IsCrit;
+            set => Shared.IsCrit = value;
+        }
+
+        public HitResult Result
+        {
+            readonly get => Shared.Result;
+            set => Shared.Result = value;
+        }
+
+        public void Cancel(HitResult result) => Shared.Cancel(result);
     }
 }

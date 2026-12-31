@@ -56,7 +56,7 @@ namespace CG.CombatFramework.Tests
         /// effectsFirst puts the status effect component above stats, the order that used to lose modifiers.
         /// </summary>
         public Unit CreateTemplate(string name = "Test Unit", bool effectsFirst = false, Faction faction = null,
-            float colliderRadius = 0.5f, DamagePipeline pipeline = null)
+            float colliderRadius = 0.5f, HealthPipeline pipeline = null)
         {
             var go = new GameObject(name);
             go.SetActive(false); // nothing Awakes until a clone is spawned

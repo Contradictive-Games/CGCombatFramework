@@ -1,6 +1,6 @@
 namespace CG.CombatFramework
 {
-    public interface IHealStep : IPipelineStep
+    public interface IHealStep
     {
         public void Process(ref HealCalculation calc);
     }

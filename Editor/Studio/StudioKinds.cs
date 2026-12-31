@@ -39,8 +39,7 @@ namespace CG.CombatFramework.Editor
         {
             new StudioKind(typeof(AbilityDefinition), BlockCategory.FireMode, StudioTemplates.Abilities),
             new StudioKind(typeof(StatusEffectDefinition), BlockCategory.Behavior, StudioTemplates.Effects),
-            new StudioKind(typeof(DamagePipeline), BlockCategory.DamageStep, StudioTemplates.Pipelines),
-            new StudioKind(typeof(HealPipeline), BlockCategory.HealStep, StudioTemplates.HealPipelines)
+            new StudioKind(typeof(HealthPipeline), BlockCategory.DamageStep, StudioTemplates.Pipelines)
         };
 
         public static Sprite IconOf(UnityEngine.Object asset)

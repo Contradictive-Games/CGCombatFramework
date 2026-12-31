@@ -52,6 +52,21 @@ namespace CG.CombatFramework
         }
     }
 
+    public readonly struct HealAbsorbChangedEvent : ICombatEvent
+    {
+        public readonly IUnit Unit;
+        public readonly StatusEffectInstance Effect;
+        public readonly float Previous;
+        public readonly float Current;
+        public HealAbsorbChangedEvent(IUnit unit, StatusEffectInstance effect, float previous, float current)
+        {
+            Unit = unit;
+            Effect = effect;
+            Previous = previous;
+            Current = current;
+        }
+    }
+
     public readonly struct DiedEvent : ICombatEvent
     {
         public readonly IUnit Unit;

@@ -125,7 +125,7 @@ namespace CG.CombatFramework.Tests
 
         private static readonly string[] builtIns =
         {
-            "Units", "Abilities", "Status Effects", "Damage Pipelines", "Stat Profiles", "Stat Types", "Resource Types", "Damage Types", "Stat Modifiers",
+            "Units", "Abilities", "Status Effects", "Health Pipelines", "Stat Profiles", "Stat Types", "Resource Types", "Damage Types", "Stat Modifiers",
             "Tags", "Factions", "Ability Slots"
         };
 
@@ -219,7 +219,7 @@ namespace CG.CombatFramework.Tests
             Assert.That(roots.Select(n => n.Category.Title), Is.EqualTo(new[] { "Everything", "Combat", "Ranked", "Other" }));
             Assert.That(Titles(roots[1]), Is.EqualTo(new[]
             {
-                "Units", "Abilities", "Status Effects", "Damage Pipelines", "Stat Profiles", "Stat Types", "Resource Types", "Damage Types", "Wounds", "Stat Modifiers",
+                "Units", "Abilities", "Status Effects", "Health Pipelines", "Stat Profiles", "Stat Types", "Resource Types", "Damage Types", "Wounds", "Stat Modifiers",
                 "Tags", "Factions", "Ability Slots", "Armory"
             }));
             Assert.That(Titles(roots[2]), Is.EqualTo(new[] { "Zebras", "Apples", "Mangos" }));
@@ -233,7 +233,7 @@ namespace CG.CombatFramework.Tests
 
             Assert.That(titles, Is.EqualTo(new[]
             {
-                "Everything", "Firsts", "Units", "Abilities", "Status Effects", "Damage Pipelines", "Stat Profiles", "Stat Types", "Resource Types", "Damage Types", "Wounds",
+                "Everything", "Firsts", "Units", "Abilities", "Status Effects", "Health Pipelines", "Stat Profiles", "Stat Types", "Resource Types", "Damage Types", "Wounds",
                 "Stat Modifiers", "Tags", "Factions", "Ability Slots", "Zebras", "Apples", "Armory", "Mangos"
             }));
         }
@@ -376,8 +376,8 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void StudioKinds_TakePluralTitlesFromTheAttributeAndSingularNamesFromTheType()
         {
-            Assert.That(StudioKinds.All.Select(k => k.Title), Is.EqualTo(new[] { "Abilities", "Status Effects", "Damage Pipelines" }));
-            Assert.That(StudioKinds.All.Select(k => k.Singular), Is.EqualTo(new[] { "Ability", "Status Effect", "Damage Pipeline" }));
+            Assert.That(StudioKinds.All.Select(k => k.Title), Is.EqualTo(new[] { "Abilities", "Status Effects", "Health Pipelines" }));
+            Assert.That(StudioKinds.All.Select(k => k.Singular), Is.EqualTo(new[] { "Ability", "Status Effect", "Health Pipeline" }));
         }
 
         [Test]

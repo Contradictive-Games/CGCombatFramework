@@ -7,11 +7,22 @@
 - Hit Chance damage step, which fails as Missed
 - Bypass Tag on the Evade step
 - When and Types on the On Damage Dealt trigger, Types and Crits Only on On Damage Taken
-- Heal Pipeline, an optional asset on the Health Component with Healing Stats, Critical Heal and Block With Tag steps
-- Flags on the Heal action (Cannot Crit and Periodic)
+- Heals go through their own list of steps on the Health Pipeline, with an optional Heal Pipeline override on the Health Component
+- `IPipelineStep`, for one step that works on both damage and heals. Critical Strike, Immune With Tag, Flat Reduction and the new Stat Multiplier use it
+- Heal Absorb status effect behavior and heal step, `unit.GetHealAbsorb()` and `HealAbsorbChangedEvent` to show it on a health bar
+- Cannot Block damage flag, which goes through Immune With Tag and damage type immunity
+- Ignore Periodic on Critical Strike, off by default
+- Flags on the Heal action (Cannot Crit, Periodic, Cannot Block and No Absorb)
+- Absorbed and Result on `HealResult`
+- `IStatusEffectBehavior.OnReapplied`, called when an active effect is applied again
+- Pipeline Tester can test heals, Effect Timeline can heal the host, and Combat Doctor finds pipelines without a Heal Absorb step
+- Heal Absorb effect template
 - `IHealth.ApplyHeal(in HealRequest)`. Custom `IHealth` types keep working without it
 
 ### Changed
+- **Breaking** `DamagePipeline` is now `HealthPipeline`, with `DamageSteps` (was `Steps`) and `HealSteps`. Saved assets upgrade by themselves
+- `HealReceivedEvent` and `HealDealtEvent` are also raised with 0 healed when a heal is blocked or fully absorbed. On Healed only reacts to heals that restored health
+- `DamageCalculation` keeps its values in a shared `HealthCalculation`. Steps that use `calc.Amount` and the other properties work as before
 - **Breaking** Renamed core concepts. Saved assets, prefabs and scenes upgrade by themselves, code that uses the old names has to be updated
 
 | Old | New |

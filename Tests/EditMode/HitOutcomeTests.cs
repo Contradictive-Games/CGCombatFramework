@@ -56,8 +56,8 @@ namespace CG.CombatFramework.Tests
 
         private DamageCalculation Run(IDamageStep step, DamageFlags flags = DamageFlags.None, IUnit source = null)
         {
-            var pipeline = assets.Make<DamagePipeline>();
-            pipeline.Steps = new[] { step };
+            var pipeline = assets.Make<HealthPipeline>();
+            pipeline.DamageSteps = new[] { step };
             return pipeline.Run(new DamageRequest(10f, null, new ActionContext(source ?? attacker, null, defender), flags), defender);
         }
 

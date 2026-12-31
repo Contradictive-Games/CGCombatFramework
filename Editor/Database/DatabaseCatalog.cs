@@ -56,7 +56,7 @@ namespace CG.CombatFramework.Editor
 
         private static readonly Type[] known =
         {
-            typeof(Unit), typeof(AbilityDefinition), typeof(StatusEffectDefinition), typeof(DamagePipeline), typeof(HealPipeline), typeof(UnitStatProfile), typeof(StatType),
+            typeof(Unit), typeof(AbilityDefinition), typeof(StatusEffectDefinition), typeof(HealthPipeline), typeof(UnitStatProfile), typeof(StatType),
             typeof(ResourceType), typeof(DamageType), typeof(StatModifierDefinition), typeof(CombatTag), typeof(Faction), typeof(AbilitySlot)
         };
 
@@ -73,15 +73,10 @@ namespace CG.CombatFramework.Editor
                 var asset = AssetDatabase.LoadAssetAtPath<GameDefinition>(AssetDatabase.GUIDToAssetPath(guid));
                 if(asset != null && byType.TryGetValue(asset.GetType(), out var category)) category.Items.Add(asset);
             }
-            foreach(var guid in AssetDatabase.FindAssets("t:DamagePipeline"))
+            foreach(var guid in AssetDatabase.FindAssets("t:HealthPipeline"))
             {
-                var asset = AssetDatabase.LoadAssetAtPath<DamagePipeline>(AssetDatabase.GUIDToAssetPath(guid));
-                if(asset != null) byType[typeof(DamagePipeline)].Items.Add(asset);
-            }
-            foreach(var guid in AssetDatabase.FindAssets("t:HealPipeline"))
-            {
-                var asset = AssetDatabase.LoadAssetAtPath<HealPipeline>(AssetDatabase.GUIDToAssetPath(guid));
-                if(asset != null) byType[typeof(HealPipeline)].Items.Add(asset);
+                var asset = AssetDatabase.LoadAssetAtPath<HealthPipeline>(AssetDatabase.GUIDToAssetPath(guid));
+                if(asset != null) byType[typeof(HealthPipeline)].Items.Add(asset);
             }
             byType[typeof(Unit)].Items.AddRange(UnitLibrary.All.Where(u => u != null));
 
@@ -234,10 +229,8 @@ namespace CG.CombatFramework.Editor
                 case StatusEffectDefinition effect:
                     string duration = effect.IsPermanent ? "Permanent" : $"{effect.Duration:0.##}s";
                     return effect.MaxStacks > 1 ? $"{duration} · up to {effect.MaxStacks} stacks" : duration;
-                case DamagePipeline pipeline:
-                    return Count(pipeline.Steps?.Length ?? 0, "step");
-                case HealPipeline healPipeline:
-                    return Count(healPipeline.Steps?.Length ?? 0, "step");
+                case HealthPipeline pipeline:
+                    return $"{Count(pipeline.DamageSteps?.Length ?? 0, "damage step")} · {Count(pipeline.HealSteps?.Length ?? 0, "heal step")}";
                 case UnitStatProfile profile:
                     return $"{Count(profile.Stats?.Length ?? 0, "stat")} · {Count(profile.Resources?.Length ?? 0, "resource")}";
                 case StatType stat:

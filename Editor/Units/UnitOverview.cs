@@ -204,7 +204,7 @@ namespace CG.CombatFramework.Editor
             if(StudioPrefs.Get(k_Health, true) && health != null)
             {
                 var pipeline = UnitLibrary.PipelineOf(prefab);
-                plan.Add(new("health", $"{Id(pipeline)}|{pipeline?.Steps?.Length ?? 0}", () => HealthCard(health)));
+                plan.Add(new("health", $"{Id(pipeline)}|{Id(UnitLibrary.HealOverrideOf(prefab))}|{StepsIn(pipeline)}", () => HealthCard(health)));
             }
             var effects = prefab.GetComponent<StatusEffectsComponent>();
             if(StudioPrefs.Get(k_Effects, true) && effects != null) plan.Add(new("effects", null, () => ComponentCard("Status Effects", BuiltInStyles.Of(typeof(StatusEffectsComponent)), "effects", UnitParts.Of(UnitPart.StatusEffects), effects, "innateEffects")));
@@ -625,12 +625,15 @@ namespace CG.CombatFramework.Editor
             return card;
         }
 
+        private static int StepsIn(HealthPipeline pipeline) => pipeline == null ? 0 : (pipeline.DamageSteps?.Length ?? 0) + (pipeline.HealSteps?.Length ?? 0);
+
         private VisualElement HealthCard(HealthComponent health)
         {
             var card = Card("Health", BuiltInStyles.Of(typeof(HealthComponent)), "health", out var content, default, new[] { UnitParts.Of(UnitPart.Health) });
             var serialized = Track(health);
             content.Add(Prop(serialized, "healthType"));
             content.Add(Prop(serialized, "pipeline"));
+            content.Add(Prop(serialized, "healPipeline"));
             content.Add(Prop(serialized, "deadTag"));
 
             var row = new VisualElement();
@@ -638,11 +641,12 @@ namespace CG.CombatFramework.Editor
             var pipeline = UnitLibrary.PipelineOf(prefab);
             if(pipeline != null)
             {
-                int steps = pipeline.Steps?.Length ?? 0;
+                int steps = StepsIn(pipeline);
                 row.Add(CombatEditorStyles.Chip(steps == 1 ? "1 step" : $"{steps} steps"));
                 row.Add(Action("Edit Pipeline", () => CombatStudioWindow.Open(pipeline)));
             }
             row.Add(Action("Test Damage", () => PipelineTesterWindow.OpenWithDefender(prefab)));
+            row.Add(Action("Test Heals", () => PipelineTesterWindow.OpenWithDefender(prefab, true)));
             content.Add(row);
             return card;
         }
@@ -895,7 +899,7 @@ namespace CG.CombatFramework.Editor
             if(prefab == null) return string.Empty;
             return string.Join("|", Id(UnitLibrary.Read<UnitStatProfile>(prefab.GetComponent<StatsComponent>(), "profile")),
                 Id(UnitLibrary.Read<UnitStatProfile>(prefab.GetComponent<ResourceComponent>(), "profile")),
-                Id(UnitLibrary.PipelineOf(prefab)), (int)UnitParts.Present(prefab), prefab.GetComponentsInChildren<Hitbox>(true).Length,
+                Id(UnitLibrary.PipelineOf(prefab)), Id(UnitLibrary.HealOverrideOf(prefab)), (int)UnitParts.Present(prefab), prefab.GetComponentsInChildren<Hitbox>(true).Length,
                 string.Join(",", UnitParts.PresentCustom(prefab).Select(p => p.Type.Name)));
         }
 

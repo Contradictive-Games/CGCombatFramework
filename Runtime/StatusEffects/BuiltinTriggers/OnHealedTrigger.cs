@@ -14,7 +14,7 @@ namespace CG.CombatFramework
             var result = evt.Result;
             var ctx = result.Context;
             read = new TriggerRead(evt.Source, in ctx.Hit, result.Healed, ctx.ProcDepth);
-            return result.Healed >= minimumHeal;
+            return result.Healed > 0f && result.Healed >= minimumHeal;
         }
     }
 }

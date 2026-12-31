@@ -16,7 +16,7 @@ namespace CG.CombatFramework.Tests
     {
         private static readonly Type[] SlotTypes =
         {
-            typeof(IAction), typeof(ICondition), typeof(IDelivery), typeof(ITargeting), typeof(IDamageStep),
+            typeof(IAction), typeof(ICondition), typeof(IDelivery), typeof(ITargeting), typeof(IDamageStep), typeof(IHealStep),
             typeof(IRegenRule), typeof(IValueScaler), typeof(IFireMode), typeof(IFireGate), typeof(IStatusEffectBehavior)
         };
 
@@ -137,9 +137,15 @@ namespace CG.CombatFramework.Tests
             }
             if (block is IDamageStep step)
             {
-                var pipeline = assets.Make<DamagePipeline>();
-                pipeline.Steps = new[] { step };
+                var pipeline = assets.Make<HealthPipeline>();
+                pipeline.DamageSteps = new[] { step };
                 pipeline.Run(new DamageRequest(10f, null, in ctx, DamageFlags.None), target);
+            }
+            if (block is IHealStep healStep)
+            {
+                var pipeline = assets.Make<HealthPipeline>();
+                pipeline.HealSteps = new[] { healStep };
+                pipeline.Run(new HealRequest(10f, in ctx), target);
             }
             if (block is IRegenRule rule)
             {

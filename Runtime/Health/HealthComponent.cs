@@ -9,8 +9,10 @@ namespace CG.CombatFramework
     {
         [Header("Settings")]
         [SerializeField] private ResourceType healthType;
-        [SerializeField] private DamagePipeline pipeline;
-        [SerializeField] private HealPipeline healPipeline;
+        [SerializeField, Tooltip("Steps for damage and heals. Without one, both are applied as-is. Regen and revive skip it")]
+        private HealthPipeline pipeline;
+        [SerializeField, Tooltip("Optional. Heals use this pipeline's heal steps instead, so units can share damage steps and heal differently")]
+        private HealthPipeline healPipeline;
         [SerializeField, Tooltip("Optional tag granted while dead")] private CombatTag deadTag;
 
 
@@ -91,15 +93,16 @@ namespace CG.CombatFramework
 
         public HealResult ApplyHeal(in HealRequest request)
         {
-            if(IsDead || resource == null || !owner.IsSpawned) return HealResult.Ignored();
+            if(IsDead || resource == null || !owner.IsSpawned || request.Amount <= 0f) return HealResult.Ignored();
 
-            var calc = healPipeline != null ? healPipeline.Run(in request, owner) : new HealCalculation(in request, owner);
+            var steps = healPipeline != null ? healPipeline : pipeline;
+            var calc = steps != null ? steps.Run(in request, owner) : new HealCalculation(in request, owner);
+            if(IsDead) return HealResult.Ignored();
             float healed = resource.Add(calc.Amount, ChangeReason.Heal, request.Context);
-            if(healed <= 0f) return HealResult.Ignored();
+            if(healed <= 0f && calc.Absorbed <= 0f && !calc.IsCancelled) return HealResult.Ignored();
 
-            var result = new HealResult(healed, calc.Amount - healed, calc.IsCrit, in request.Context);
+            var result = new HealResult(healed, calc.Amount - healed, calc.IsCrit, in request.Context, calc.Absorbed, calc.Result);
             var source = request.Context.SourceUnit;
-
             GameEvents.Raise(owner, new HealReceivedEvent(owner, source, in result));
             GameEvents.Raise(source, new HealDealtEvent(source, owner, in result));
             return result;

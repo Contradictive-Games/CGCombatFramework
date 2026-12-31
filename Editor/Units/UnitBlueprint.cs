@@ -87,7 +87,9 @@ namespace CG.CombatFramework.Editor
         public List<string> CustomParts = new();
         public string HealthResource = "Health";
         public PipelineMode Pipeline;
-        public DamagePipeline ExistingPipeline;
+        public HealthPipeline ExistingPipeline;
+        [Tooltip("Optional. Heals use this pipeline's heal steps instead")]
+        public HealthPipeline HealPipeline;
         public int PipelineTemplate;
         [Tooltip("Fill a new pipeline's steps with this unit's matching stats, like Armor and Crit Chance")]
         public bool WirePipeline = true;
@@ -142,6 +144,7 @@ namespace CG.CombatFramework.Editor
             HealthResource = string.Empty;
             Pipeline = PipelineMode.None;
             ExistingPipeline = null;
+            HealPipeline = null;
             PipelineTemplate = 0;
             WirePipeline = true;
             DeadTag = null;

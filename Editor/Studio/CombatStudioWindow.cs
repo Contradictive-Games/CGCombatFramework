@@ -122,8 +122,7 @@ namespace CG.CombatFramework.Editor
 
         [MenuItem("CONTEXT/" + nameof(AbilityDefinition) + "/" + k_Open)]
         [MenuItem("CONTEXT/" + nameof(StatusEffectDefinition) + "/" + k_Open)]
-        [MenuItem("CONTEXT/" + nameof(DamagePipeline) + "/" + k_Open)]
-        [MenuItem("CONTEXT/" + nameof(HealPipeline) + "/" + k_Open)]
+        [MenuItem("CONTEXT/" + nameof(HealthPipeline) + "/" + k_Open)]
         private static void OpenFromContext(MenuCommand command) => Open(command.context as ScriptableObject);
 
         [MenuItem("CONTEXT/" + nameof(Unit) + "/" + k_Open)]

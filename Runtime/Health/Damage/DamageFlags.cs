@@ -8,7 +8,8 @@ namespace CG.CombatFramework
         Periodic = 1 << 1,
         IgnoreArmor = 1 << 2,
         IgnoreShield = 1 << 3,
-        CannotEvade = 1 << 4
+        CannotEvade = 1 << 4,
+        CannotBlock = 1 << 5
     }
     
 }

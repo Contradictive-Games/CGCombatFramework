@@ -150,6 +150,15 @@ namespace CG.CombatFramework
             if(IsActive) GameEvents.Raise(Host, new StatusEffectStacksChangedEvent(Host, this, previous));
         }
 
+        internal void NotifyReapplied(int previous)
+        {
+            var behaviors = Definition.Behaviors.OrEmpty();
+            for(int i = 0; i < behaviors.Length && IsActive; i++)
+            {
+                behaviors[i]?.OnReapplied(this, previous);
+            }
+        }
+
         internal void NotifyTick()
         {
             var behaviors = Definition.Behaviors.OrEmpty();

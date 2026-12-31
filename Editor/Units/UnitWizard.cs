@@ -264,7 +264,7 @@ namespace CG.CombatFramework.Editor
                     body.Add(health);
                 }
 
-                body.Add(Field("Pipeline", "Damage Pipeline"));
+                body.Add(Field("Pipeline", "Health Pipeline"));
                 var existing = Field("ExistingPipeline", "Pipeline");
                 body.Add(existing);
                 var names = StudioTemplates.Pipelines.Select(t => t.Name).ToList();
@@ -278,6 +278,7 @@ namespace CG.CombatFramework.Editor
                 body.Add(template);
                 var wire = Field("WirePipeline", "Wire Stats");
                 body.Add(wire);
+                body.Add(Field("HealPipeline", "Heal Override"));
                 body.Add(Field("DeadTag", "Dead Tag"));
 
                 void Refresh(SerializedProperty property)

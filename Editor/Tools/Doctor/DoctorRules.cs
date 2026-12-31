@@ -122,7 +122,8 @@ namespace CG.CombatFramework.Editor
             new DoctorRule("modifiers", "Stat modifiers", "Stat modifier definitions with no target stat.", true, Modifiers),
             new DoctorRule("resistances", "Unused resistances", "Damage types whose resistance stat no stat profile has.", true, Resistances),
             new DoctorRule("units", "Units", "The Combat Studio's unit checks for every unit prefab.", true, Units),
-            new DoctorRule("pipeline-order", "Pipeline order tips", "Minimum Damage placed before other steps that lower damage.", false, PipelineOrder)
+            new DoctorRule("pipeline-order", "Pipeline order tips", "Minimum Damage placed before other steps that lower damage.", false, PipelineOrder),
+            new DoctorRule("heal-absorb", "Heal absorb steps", "Health pipelines without a Heal Absorb step when a status effect absorbs healing.", true, HealAbsorb)
         };
 
         private static string Name(Object asset) => StudioKinds.NameOf(asset);
@@ -401,17 +402,28 @@ namespace CG.CombatFramework.Editor
 
         private static void PipelineOrder(DoctorRule rule, DoctorScan scan, List<Finding> into)
         {
-            foreach(var pipeline in scan.All<DamagePipeline>())
+            foreach(var pipeline in scan.All<HealthPipeline>())
             {
-                var steps = pipeline.Steps ?? Array.Empty<IDamageStep>();
+                var steps = pipeline.DamageSteps ?? Array.Empty<IDamageStep>();
                 int minimum = Array.FindIndex(steps, s => s is MinimumDamageStep);
                 if(minimum < 0) continue;
                 for(int i = minimum + 1; i < steps.Length; i++)
                 {
                     if(!(steps[i] is ArmorStep || steps[i] is DamageResistanceStep || steps[i] is FlatReductionStep || steps[i] is ShieldAbsorbStep)) continue;
-                    into.Add(new Finding(rule, Severity.Info, pipeline, $"Steps.Array.data[{minimum}]", $"Steps {minimum + 1}", $"Minimum Damage runs before {BlockTypes.DisplayName(steps[i].GetType())}, so the floor can be undercut"));
+                    into.Add(new Finding(rule, Severity.Info, pipeline, $"DamageSteps.Array.data[{minimum}]", $"Damage Steps {minimum + 1}", $"Minimum Damage runs before {BlockTypes.DisplayName(steps[i].GetType())}, so the floor can be undercut"));
                     break;
                 }
+            }
+        }
+
+        private static void HealAbsorb(DoctorRule rule, DoctorScan scan, List<Finding> into)
+        {
+            var effect = CombatTools.CombatAssets().OfType<StatusEffectDefinition>().FirstOrDefault(e => (e.Behaviors ?? Array.Empty<IStatusEffectBehavior>()).Any(b => b is HealAbsorbBehavior));
+            if(effect == null) return;
+            foreach(var pipeline in scan.All<HealthPipeline>())
+            {
+                if((pipeline.HealSteps ?? Array.Empty<IHealStep>()).Any(s => s is HealAbsorbStep)) continue;
+                into.Add(new Finding(rule, Severity.Info, pipeline, null, null, $"No Heal Absorb step, so heals ignore effects like {Name(effect)}"));
             }
         }
 

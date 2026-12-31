@@ -944,7 +944,7 @@ namespace CG.CombatFramework.Editor
             menu.AppendSeparator();
             menu.AppendAction("Duplicate", _ => Duplicate(asset));
             menu.AppendAction("Delete...", _ => Delete(asset), AssetDeletion.CanDelete(asset) ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
-            if(asset is DamagePipeline pipeline) menu.AppendAction("Test Pipeline", _ => PipelineTesterWindow.Open(pipeline));
+            if(asset is HealthPipeline pipeline) menu.AppendAction("Test Pipeline", _ => PipelineTesterWindow.Open(pipeline));
             if(asset is GameObject unit) menu.AppendAction("Test Damage", _ => PipelineTesterWindow.OpenWithDefender(unit));
             StudioWindows.AppendAssetActions(menu, asset);
         }

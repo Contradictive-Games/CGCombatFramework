@@ -11,7 +11,7 @@
 .cg-firemode { --cg-accent: #39C5CF; --cg-glyph: "firemode"; }
 .cg-damagestep { --cg-accent: #DB61A2; --cg-glyph: "damagestep"; }
 .cg-healstep { --cg-accent: #56D364; --cg-glyph: "regen"; }
-.cg-kind-healpipeline { --cg-accent: #56D364; --cg-glyph: "pipeline"; }
+.cg-pipelinestep { --cg-accent: #C586C0; --cg-glyph: "pipeline"; }
 .cg-regen { --cg-accent: #2EA98F; --cg-glyph: "regen"; }
 .cg-behavior { --cg-accent: #6E7BF2; --cg-glyph: "behavior"; }
 .cg-trigger { --cg-accent: #F0883E; --cg-glyph: "trigger"; }

@@ -24,7 +24,7 @@ namespace CG.CombatFramework.Tests
 
         [TearDown] public void TearDown() => world.Dispose();
 
-        private Unit Template(float arrival = 0f, float departure = 0f, CombatTag[] arrivalTags = null, DamagePipeline pipeline = null)
+        private Unit Template(float arrival = 0f, float departure = 0f, CombatTag[] arrivalTags = null, HealthPipeline pipeline = null)
         {
             var template = world.CreateTemplate(pipeline: pipeline);
             if (arrival > 0f) template.gameObject.AddComponent<TestArrival>().Duration = arrival;
@@ -212,8 +212,8 @@ namespace CG.CombatFramework.Tests
         [Test]
         public void ImmuneWithTag_KeepsAnArrivingUnitSafe()
         {
-            var pipeline = world.Assets.Make<DamagePipeline>();
-            pipeline.Steps = new IDamageStep[] { TestRecipes.Configure(new ImmuneWithTagStep(), ("tag", arriving)) };
+            var pipeline = world.Assets.Make<HealthPipeline>();
+            pipeline.DamageSteps = new IDamageStep[] { TestRecipes.Configure(new ImmuneWithTagStep(), ("tag", arriving)) };
             var unit = world.Spawn(Template(arrival: 1f, arrivalTags: new[] { arriving }, pipeline: pipeline));
             var attacker = world.Spawn(world.CreateTemplate("Attacker"));
             Assert.IsTrue(unit.TryGet<IHealth>(out var health));

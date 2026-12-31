@@ -28,13 +28,16 @@ namespace CG.CombatFramework.Editor
         [SerializeField] private TesterSettings settings = new();
         [SerializeField] private List<int> order = new();
         [SerializeField] private List<int> muted = new();
-        [SerializeField] private DamagePipeline orderFor;
+        [SerializeField] private HealthPipeline orderFor;
+        [SerializeField] private TesterMode orderMode;
 
         private PipelineSimulation simulation;
         private SerializedObject serializedWindow;
         private ScrollView resultScroll;
         private RunBar runBar;
         private Label pipelineNote;
+        private readonly List<VisualElement> damageFields = new();
+        private readonly List<VisualElement> healFields = new();
         private Label attackerNote;
         private Label defenderNote;
         private List<OrderGroup> explored;
@@ -42,12 +45,16 @@ namespace CG.CombatFramework.Editor
         private string signature;
         private bool recalculateQueued;
 
+        private BlockCategory Category => settings.IsHeal ? BlockCategory.HealStep : BlockCategory.DamageStep;
+        private string StepsField => settings.IsHeal ? nameof(HealthPipeline.HealSteps) : nameof(HealthPipeline.DamageSteps);
+        private string Noun => settings.IsHeal ? "heal" : "hit";
+
         private static int Decimals => StudioPrefs.GetInt(k_Decimals, 1);
 
         [MenuItem(StudioWindows.k_Menu + k_Title, false, 2)]
         public static void Open() => Open(null);
 
-        public static void Open(DamagePipeline pipeline)
+        public static void Open(HealthPipeline pipeline)
         {
             var window = GetWindow<PipelineTesterWindow>();
             window.titleContent = new GUIContent(k_Title);
@@ -58,7 +65,7 @@ namespace CG.CombatFramework.Editor
             window.Refresh();
         }
 
-        public static void OpenWithDefender(GameObject unit)
+        public static void OpenWithDefender(GameObject unit, bool heal = false)
         {
             var window = GetWindow<PipelineTesterWindow>();
             window.titleContent = new GUIContent(k_Title);
@@ -66,6 +73,7 @@ namespace CG.CombatFramework.Editor
             if(unit == null) return;
             Undo.RecordObject(window, "Test Unit");
             window.settings.Defender.Unit = unit;
+            window.settings.Mode = heal ? TesterMode.Heal : TesterMode.Damage;
             window.Refresh();
         }
 
@@ -105,7 +113,7 @@ namespace CG.CombatFramework.Editor
 
             var right = new VisualElement();
             right.AddToClassList("cg-pane");
-            runBar = new RunBar("Recalculate", "Run the hit again with the setup on the left", Recalculate, k_Live);
+            runBar = new RunBar("Recalculate", "Run it again with the setup on the left", Recalculate, k_Live);
             runBar.AddButton("New Seed", "Roll with a different random seed", Reseed);
             right.Add(runBar);
             resultScroll = new ScrollView(ScrollViewMode.Vertical);
@@ -150,6 +158,7 @@ namespace CG.CombatFramework.Editor
             pane.Add(scroll);
 
             scroll.Add(CombatEditorStyles.Section("Pipeline", "cg-tester-pipeline", out var pipeline));
+            pipeline.Add(Field("Mode"));
             pipeline.Add(Field("Pipeline"));
             pipelineNote = CombatEditorStyles.Text(null, "cg-note");
             pipeline.Add(pipelineNote);
@@ -161,10 +170,15 @@ namespace CG.CombatFramework.Editor
             studio.AddToClassList("cg-setup__button");
             pipeline.Add(studio);
 
-            scroll.Add(CombatEditorStyles.Section("Hit", "cg-tester-hit", out var hit));
-            foreach(var name in new[] { "Amount", "DamageType", "Flags", "Cause", "UseHitbox", "HitboxMultiplier", "HitZone", "SelfHit" })
+            scroll.Add(CombatEditorStyles.Section("Amount", "cg-tester-hit", out var hit));
+            damageFields.Clear();
+            healFields.Clear();
+            foreach(var name in new[] { "Amount", "DamageType", "Flags", "HealFlags", "StartHealth", "Cause", "UseHitbox", "HitboxMultiplier", "HitZone", "SelfHit" })
             {
-                hit.Add(Field(name));
+                var field = Field(name);
+                hit.Add(field);
+                if(name == "HealFlags" || name == "StartHealth") healFields.Add(field);
+                else if(name != "Amount" && name != "Cause" && name != "SelfHit") damageFields.Add(field);
             }
 
             scroll.Add(CombatEditorStyles.Section("Rolls", "cg-tester-rolls", out var rolls));
@@ -231,7 +245,13 @@ namespace CG.CombatFramework.Editor
                 Dirty(pipeline), Dirty(settings.DamageType),
                 Dirty(settings.Attacker.Unit), Dirty(settings.Attacker.EffectiveProfile),
                 Dirty(settings.Defender.Unit), Dirty(settings.Defender.EffectiveProfile),
-                pipeline != null && pipeline.Steps != null ? pipeline.Steps.Length : -1);
+                pipeline != null ? StepsOf(pipeline).Length : -1);
+        }
+
+        private object[] StepsOf(HealthPipeline pipeline)
+        {
+            if(pipeline == null) return Array.Empty<object>();
+            return settings.IsHeal ? pipeline.HealSteps ?? Array.Empty<IHealStep>() : (object[])(pipeline.DamageSteps ?? Array.Empty<IDamageStep>());
         }
 
         private static int Dirty(UnityEngine.Object target) => target != null ? EditorUtility.GetDirtyCount(target) : 0;
@@ -251,31 +271,33 @@ namespace CG.CombatFramework.Editor
                 var empty = new VisualElement();
                 empty.AddToClassList("cg-outline-empty");
                 empty.Add(CombatEditorStyles.Text("No pipeline to test", "cg-outline-empty__title"));
-                empty.Add(CombatEditorStyles.Text("Pick a damage pipeline on the left, or a defender unit that has one", "cg-outline-empty__text"));
+                empty.Add(CombatEditorStyles.Text("Pick a health pipeline on the left, or a defender unit that has one", "cg-outline-empty__text"));
                 resultScroll.Add(empty);
                 runBar.Idle("Nothing to test yet. Pick a pipeline, or a defender that has one");
                 return;
             }
 
-            var steps = pipeline.Steps ?? Array.Empty<IDamageStep>();
+            var steps = StepsOf(pipeline);
             var run = simulation.Trace(steps, order, muted, new TesterRandom(settings.Rolls, settings.Seed));
             SampleStats sampled = null;
             if(settings.Rolls == RollMode.Random) sampled = simulation.Sample(steps, order, muted, settings.Samples, settings.Seed);
 
-            string average = sampled != null ? $", {CombatEditorStyles.Number(sampled.Mean, Decimals)} on average over {sampled.Count} hits" : string.Empty;
-            runBar.Report($"Hit {StudioPrefs.LabelOf(pipeline)} for {CombatEditorStyles.Number(settings.Amount, Decimals)}: {CombatEditorStyles.Number(run.Final, Decimals)} damage{average}");
+            string average = sampled != null ? $", {CombatEditorStyles.Number(sampled.Mean, Decimals)} on average over {sampled.Count} {Noun}s" : string.Empty;
+            runBar.Report($"{(settings.IsHeal ? "Heal through" : "Hit")} {StudioPrefs.LabelOf(pipeline)} for {CombatEditorStyles.Number(settings.Amount, Decimals)}: {CombatEditorStyles.Number(run.Final, Decimals)} {(settings.IsHeal ? "healing" : "damage")}{average}");
             resultScroll.Add(ResultCard(run, sampled));
             resultScroll.Add(StepsSection(pipeline, run));
             if(StudioPrefs.Get(k_Distribution, true)) resultScroll.Add(DistributionSection(run, sampled));
             if(StudioPrefs.Get(k_Explorer, true)) resultScroll.Add(ExplorerSection(pipeline));
         }
 
-        private void SyncOrder(DamagePipeline pipeline)
+        private void SyncOrder(HealthPipeline pipeline)
         {
-            int count = pipeline != null && pipeline.Steps != null ? pipeline.Steps.Length : 0;
-            bool valid = orderFor == pipeline && order.Count == count && order.Distinct().Count() == count && order.All(i => i >= 0 && i < count);
+            int count = StepsOf(pipeline).Length;
+            bool valid = orderFor == pipeline && orderMode == settings.Mode && order.Count == count && order.Distinct().Count() == count && order.All(i => i >= 0 && i < count);
             if(valid) return;
+            if(orderMode != settings.Mode) muted.Clear();
             orderFor = pipeline;
+            orderMode = settings.Mode;
             order.Clear();
             for(int i = 0; i < count; i++)
             {
@@ -286,8 +308,16 @@ namespace CG.CombatFramework.Editor
             serializedWindow?.Update();
         }
 
-        private void UpdateNotes(DamagePipeline pipeline)
+        private void UpdateNotes(HealthPipeline pipeline)
         {
+            foreach(var field in damageFields)
+            {
+                CombatEditorStyles.Show(field, !settings.IsHeal);
+            }
+            foreach(var field in healFields)
+            {
+                CombatEditorStyles.Show(field, settings.IsHeal);
+            }
             if(pipelineNote != null)
             {
                 string note = settings.Pipeline != null ? null
@@ -317,13 +347,13 @@ namespace CG.CombatFramework.Editor
             var card = new VisualElement();
             card.AddToClassList("cg-card");
             card.AddToClassList("cg-result");
-            BlockCategories.Apply(card, BlockCategory.DamageStep);
-            card.Add(CombatEditorStyles.Text(settings.Rolls == RollMode.Random ? $"THIS HIT · SEED {settings.Seed}" : "THIS HIT", "cg-card__chip"));
+            BlockCategories.Apply(card, Category);
+            card.Add(CombatEditorStyles.Text(settings.Rolls == RollMode.Random ? $"THIS {Noun.ToUpperInvariant()} · SEED {settings.Seed}" : $"THIS {Noun.ToUpperInvariant()}", "cg-card__chip"));
 
             var line = new VisualElement();
             line.AddToClassList("cg-result__line");
             line.Add(CombatEditorStyles.Text(CombatEditorStyles.Number(run.Final, decimals), "cg-result__value"));
-            line.Add(CombatEditorStyles.Text("damage", "cg-result__unit"));
+            line.Add(CombatEditorStyles.Text(settings.IsHeal ? "healing" : "damage", "cg-result__unit"));
             if(run.Crit) line.Add(CombatEditorStyles.Chip("Crit", "cg-chip--crit"));
             if(run.Result != HitResult.Hit) line.Add(CombatEditorStyles.Chip(run.Result.ToString(), "cg-chip--cancel"));
             card.Add(line);
@@ -353,14 +383,16 @@ namespace CG.CombatFramework.Editor
 
                 string label = $"{StudioKinds.NameOf(run.Health)} {CombatEditorStyles.Number(run.HealthBefore, decimals)} → {CombatEditorStyles.Number(run.HealthAfter, decimals)} of {CombatEditorStyles.Number(run.HealthMax, decimals)}";
                 float average = sampled != null ? sampled.Mean : run.Final;
-                if(average > 0f) label += $" · about {Mathf.CeilToInt(run.HealthBefore / average)} hits to kill";
+                if(average > 0f && !settings.IsHeal) label += $" · about {Mathf.CeilToInt(run.HealthBefore / average)} hits to kill";
+                float overheal = run.HealthBefore + run.Final - run.HealthMax;
+                if(settings.IsHeal && overheal > 0f) label += $" · {CombatEditorStyles.Number(overheal, decimals)} overheal";
                 health.Add(CombatEditorStyles.Text(label, "cg-health__label"));
                 card.Add(health);
             }
             return card;
         }
 
-        private VisualElement StepsSection(DamagePipeline pipeline, SimulationRun run)
+        private VisualElement StepsSection(HealthPipeline pipeline, SimulationRun run)
         {
             int decimals = Decimals;
             var section = new VisualElement();
@@ -383,7 +415,7 @@ namespace CG.CombatFramework.Editor
 
             if(run.Steps.Count == 0)
             {
-                section.Add(CombatEditorStyles.Text("This pipeline has no steps, so damage goes straight through", "cg-empty-note"));
+                section.Add(CombatEditorStyles.Text(settings.IsHeal ? "This pipeline has no heal steps, so heals go straight through" : "This pipeline has no damage steps, so damage goes straight through", "cg-empty-note"));
                 return section;
             }
 
@@ -398,7 +430,7 @@ namespace CG.CombatFramework.Editor
                 for(int i = 0; i < run.Steps.Count; i++)
                 {
                     var trace = run.Steps[i];
-                    var property = serialized.FindProperty($"Steps.Array.data[{trace.Index}]");
+                    var property = serialized.FindProperty($"{StepsField}.Array.data[{trace.Index}]");
                     section.Add(TraceRow(pipeline, trace, property, i, scale, decimals));
                 }
             }
@@ -411,13 +443,13 @@ namespace CG.CombatFramework.Editor
             return section;
         }
 
-        private VisualElement TraceRow(DamagePipeline pipeline, StepTrace trace, SerializedProperty property, int position, float scale, int decimals)
+        private VisualElement TraceRow(HealthPipeline pipeline, StepTrace trace, SerializedProperty property, int position, float scale, int decimals)
         {
             var type = trace.Step?.GetType();
             var row = new VisualElement { userData = $"{k_Order}.Array.data[{position}]" };
             row.AddToClassList("cg-slot");
             row.AddToClassList("cg-trace-row");
-            BlockCategories.Apply(row, BlockCategory.DamageStep);
+            BlockCategories.Apply(row, BlockCategories.Of(type));
             row.EnableInClassList("cg-trace-row--muted", trace.Muted);
             row.EnableInClassList("cg-trace-row--skipped", trace.Skipped);
             row.EnableInClassList("cg-trace-row--error", trace.Error != null);
@@ -431,7 +463,7 @@ namespace CG.CombatFramework.Editor
             enabled.RegisterValueChangedCallback(evt => SetMuted(trace.Index, !evt.newValue));
             line.Add(enabled);
             var icon = new BlockIcon();
-            icon.SetCategory(BlockCategory.DamageStep);
+            icon.SetCategory(BlockCategories.Of(type));
             line.Add(icon);
             line.Add(CombatEditorStyles.Text(type == null ? "Empty Step" : BlockTypes.DisplayName(type), "cg-slot__title"));
             line.Add(CombatEditorStyles.Text(StudioPrefs.Get(k_Summaries, true) && property != null ? BlockSummary.Of(property, true) : null, "cg-slot__summary"));
@@ -451,6 +483,7 @@ namespace CG.CombatFramework.Editor
             if(trace.Absorbed > 0f) notes.Add($"{CombatEditorStyles.Number(trace.Absorbed, decimals)} absorbed");
             if(!trace.Skipped && !trace.Muted && trace.Result != HitResult.Hit && trace.Before > 0f && trace.After <= 0f) notes.Add($"Cancelled: {trace.Result}");
             if(StudioPrefs.Get(k_Rolls, true) && !string.IsNullOrEmpty(trace.Rolls)) notes.Add(trace.Rolls);
+            if(trace.Step is HealAbsorbStep) notes.Add("Absorbs come from status effects. Test those in the Effect Timeline");
             if(trace.Error != null) notes.Add("Error: " + trace.Error);
             if(notes.Count > 0) row.Add(CombatEditorStyles.Text(string.Join(" · ", notes), "cg-trace-row__notes"));
 
@@ -468,7 +501,7 @@ namespace CG.CombatFramework.Editor
             row.AddManipulator(new SlotDragger(each => each.userData as string, () => row.parent.Children(), MoveStep));
             row.RegisterCallback<ClickEvent>(evt =>
             {
-                if(evt.clickCount == 2) CombatStudioWindow.Open(pipeline, $"Steps.Array.data[{trace.Index}]");
+                if(evt.clickCount == 2) CombatStudioWindow.Open(pipeline, $"{StepsField}.Array.data[{trace.Index}]");
             });
             return row;
         }
@@ -485,11 +518,11 @@ namespace CG.CombatFramework.Editor
 
             if(sampled == null)
             {
-                section.Add(CombatEditorStyles.Text("Set Rolls to Random to see how hits spread out over many samples", "cg-empty-note"));
+                section.Add(CombatEditorStyles.Text("Set Rolls to Random to see how results spread out over many samples", "cg-empty-note"));
                 return section;
             }
 
-            section.Add(CombatEditorStyles.Text($"{sampled.Count} hits with seed {settings.Seed}", "cg-note"));
+            section.Add(CombatEditorStyles.Text($"{sampled.Count} {Noun}s with seed {settings.Seed}", "cg-note"));
             var tiles = new VisualElement();
             tiles.AddToClassList("cg-tiles");
             tiles.Add(Tile("Min", CombatEditorStyles.Number(sampled.Min, decimals)));
@@ -505,9 +538,9 @@ namespace CG.CombatFramework.Editor
             section.Add(tiles);
 
             var chart = new HistogramElement();
-            BlockCategories.Apply(chart, BlockCategory.DamageStep);
+            BlockCategories.Apply(chart, Category);
             chart.SetValues(sampled.Values, run.Final, k_Bins);
-            chart.tooltip = "How often each amount came up. The line marks this hit";
+            chart.tooltip = "How often each amount came up. The line marks this result";
             section.Add(chart);
             var axis = new VisualElement();
             axis.AddToClassList("cg-histogram__axis");
@@ -517,10 +550,10 @@ namespace CG.CombatFramework.Editor
             return section;
         }
 
-        private VisualElement ExplorerSection(DamagePipeline pipeline)
+        private VisualElement ExplorerSection(HealthPipeline pipeline)
         {
             int decimals = Decimals;
-            var steps = pipeline.Steps ?? Array.Empty<IDamageStep>();
+            var steps = StepsOf(pipeline);
             int active = order.Count(i => !muted.Contains(i) && steps[i] != null);
 
             var section = new VisualElement();
@@ -536,7 +569,7 @@ namespace CG.CombatFramework.Editor
             section.Add(header);
 
             string how = settings.Rolls == RollMode.Random
-                ? $"Runs every order of the active steps, {k_ExploreSamples} hits each with the same rolls, then groups orders that land on the same average."
+                ? $"Runs every order of the active steps, {k_ExploreSamples} {Noun}s each with the same rolls, then groups orders that land on the same average."
                 : "Runs every order of the active steps and groups orders that give the same result.";
             section.Add(CombatEditorStyles.Text(how, "cg-note"));
             if(active > PipelineSimulation.k_MaxExploreSteps) section.Add(CombatEditorStyles.Text($"Up to {PipelineSimulation.k_MaxExploreSteps} steps can be explored. Turn some off to compare the rest.", "cg-card__warning"));
@@ -563,12 +596,12 @@ namespace CG.CombatFramework.Editor
             return section;
         }
 
-        private VisualElement GroupRow(OrderGroup group, IDamageStep[] steps, bool lowest, bool highest, int decimals)
+        private VisualElement GroupRow(OrderGroup group, object[] steps, bool lowest, bool highest, int decimals)
         {
             var row = new VisualElement();
             row.AddToClassList("cg-slot");
             row.AddToClassList("cg-group-row");
-            BlockCategories.Apply(row, BlockCategory.DamageStep);
+            BlockCategories.Apply(row, Category);
             row.EnableInClassList("cg-group-row--current", group.Current);
 
             row.Add(CombatEditorStyles.Text(CombatEditorStyles.Number(group.Mean, decimals), "cg-group-row__value"));
@@ -637,13 +670,13 @@ namespace CG.CombatFramework.Editor
             Refresh();
         }
 
-        private void ApplyOrder(DamagePipeline pipeline)
+        private void ApplyOrder(HealthPipeline pipeline)
         {
-            if(pipeline == null || pipeline.Steps == null) return;
+            if(pipeline == null || order.Count != StepsOf(pipeline).Length) return;
             Undo.RecordObject(pipeline, "Reorder Pipeline Steps");
             Undo.RecordObject(this, "Reorder Pipeline Steps");
-            var steps = pipeline.Steps;
-            pipeline.Steps = order.Select(i => steps[i]).ToArray();
+            if(settings.IsHeal) pipeline.HealSteps = order.Select(i => pipeline.HealSteps[i]).ToArray();
+            else pipeline.DamageSteps = order.Select(i => pipeline.DamageSteps[i]).ToArray();
             EditorUtility.SetDirty(pipeline);
             var remapped = muted.Select(i => order.IndexOf(i)).Where(i => i >= 0).ToList();
             muted.Clear();
@@ -660,7 +693,7 @@ namespace CG.CombatFramework.Editor
         {
             var pipeline = settings.EffectivePipeline;
             if(pipeline == null || simulation == null) return;
-            var steps = pipeline.Steps ?? Array.Empty<IDamageStep>();
+            var steps = StepsOf(pipeline);
             SyncOrder(pipeline);
             int active = order.Count(i => !muted.Contains(i) && steps[i] != null);
             if(active < 2 || active > PipelineSimulation.k_MaxExploreSteps) return;

@@ -127,14 +127,15 @@ namespace CG.CombatFramework.Editor
 
             var pipeline = UnitLibrary.PipelineOf(gameObject);
             var prefab = PrefabOf(gameObject);
-            if(pipeline == null) summary.Add(CombatEditorStyles.Text("No damage pipeline, so damage is applied as-is", "cg-note"));
-            int steps = pipeline != null ? pipeline.Steps?.Length ?? 0 : 0;
+            if(pipeline == null) summary.Add(CombatEditorStyles.Text("No health pipeline, so damage and heals are applied as-is", "cg-note"));
+            int steps = pipeline != null ? (pipeline.DamageSteps?.Length ?? 0) + (pipeline.HealSteps?.Length ?? 0) : 0;
             summary.Add(Row(
                 pipeline != null ? CombatEditorStyles.Chip(steps == 1 ? "1 step" : $"{steps} steps") : null,
                 pipeline != null ? Small("Edit Pipeline", () => CombatStudioWindow.Open(pipeline)) : null,
-                prefab != null ? Small("Test Damage", () => PipelineTesterWindow.OpenWithDefender(prefab)) : pipeline != null ? Small("Test Pipeline", () => PipelineTesterWindow.Open(pipeline)) : null));
+                prefab != null ? Small("Test Damage", () => PipelineTesterWindow.OpenWithDefender(prefab)) : pipeline != null ? Small("Test Pipeline", () => PipelineTesterWindow.Open(pipeline)) : null,
+                prefab != null ? Small("Test Heals", () => PipelineTesterWindow.OpenWithDefender(prefab, true)) : null));
 
-            var healPipeline = UnitLibrary.HealPipelineOf(gameObject);
+            var healPipeline = UnitLibrary.HealOverrideOf(gameObject);
             if(healPipeline != null) summary.Add(Row(Small("Edit Heal Pipeline", () => CombatStudioWindow.Open(healPipeline))));
         }
 
@@ -155,7 +156,8 @@ namespace CG.CombatFramework.Editor
         protected override void Refresh()
         {
             var health = (HealthComponent)target;
-            state.text = health.IsDead ? "Dead" : "Alive";
+            float absorb = Owner.TryGetComponent<Unit>(out var unit) ? unit.GetHealAbsorb() : 0f;
+            state.text = health.IsDead ? "Dead" : absorb > 0f ? $"Alive · {absorb:0.##} heal absorb" : "Alive";
             SetBar(fill, value, health.Resource);
         }
     }

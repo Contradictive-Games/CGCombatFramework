@@ -8,8 +8,8 @@ namespace CG.CombatFramework
         public void Process(ref DamageCalculation calc)
         {
             var target = calc.TargetUnit;
-            if(calc.Amount <= 0f || !target.TryGet<IHealth>(out var health) || !(health.Resource is IResource resource)) return;
-            if(calc.Amount < resource.Current || !target.TryGet<IStatusEffects>(out var effects)) return;
+            if(calc.Amount <= 0f || !target.Find<IHealth>(out var health) || !(health.Resource is IResource resource)) return;
+            if(calc.Amount < resource.Current || !target.Find<IStatusEffects>(out var effects)) return;
 
             var active = effects.Active;
             for(int i = 0; i < active.Count; i++)

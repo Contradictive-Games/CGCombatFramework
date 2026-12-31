@@ -11,9 +11,9 @@ namespace CG.CombatFramework
         }
 
         private readonly Dictionary<CombatTag, Held> held = new(ReferenceComparer<CombatTag>.Instance);
-        private readonly Dictionary<CombatTag, int> covered = new(ReferenceComparer<CombatTag>.Instance);
         private readonly List<CombatTag> clearing = new();
         private readonly IUnit owner;
+        private int[] covered = System.Array.Empty<int>();
 
         public IEnumerable<CombatTag> All => held.Keys;
 
@@ -53,7 +53,12 @@ namespace CG.CombatFramework
 
         public bool HasExact(CombatTag tag) => !(tag is null) && held.ContainsKey(tag);
 
-        public bool Has(CombatTag tag) => !(tag is null) && covered.ContainsKey(tag);
+        public bool Has(CombatTag tag)
+        {
+            if(tag is null) return false;
+            int slot = tag.Slot;
+            return slot < covered.Length && covered[slot] > 0;
+        }
 
         public bool HasAny(CombatTag[] tags)
         {
@@ -75,7 +80,7 @@ namespace CG.CombatFramework
                 clearing.Add(tag);
             }
             held.Clear();
-            covered.Clear();
+            System.Array.Clear(covered, 0, covered.Length);
             if(owner != null)
             {
                 for(int i = 0; i < clearing.Count; i++)
@@ -90,11 +95,9 @@ namespace CG.CombatFramework
         {
             for(int i = 0; i < lineage.Length; i++)
             {
-                var tag = lineage[i];
-                covered.TryGetValue(tag, out int count);
-                count += delta;
-                if(count > 0) covered[tag] = count;
-                else covered.Remove(tag);
+                int slot = lineage[i].Slot;
+                if(slot >= covered.Length) System.Array.Resize(ref covered, slot + 1);
+                covered[slot] += delta;
             }
         }
     }

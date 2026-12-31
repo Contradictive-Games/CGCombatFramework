@@ -13,14 +13,20 @@ namespace CG.CombatFramework
         private StatusEffectDefinition[] innateEffects = Array.Empty<StatusEffectDefinition>();
 
         private readonly List<StatusEffectInstance> active = new();
-        private readonly List<StatusEffectInstance> tickBuffer = new();
+        private readonly List<StatusEffectInstance> damageModifiers = new();
+        private readonly List<StatusEffectInstance> empowers = new();
         private readonly List<StatusEffectInstance> pendingReturn = new();
+        private StatusEffectInstance[] ticked = Array.Empty<StatusEffectInstance>();
+        private int tickedCount;
+        private bool activeChanged;
         private IUnit owner;
         private IHealth health;
         private int depth;
         private bool spawning;
 
         public IReadOnlyList<StatusEffectInstance> Active => active;
+        internal IReadOnlyList<StatusEffectInstance> DamageModifiers => damageModifiers;
+        internal IReadOnlyList<StatusEffectInstance> Empowers => empowers;
 
         #region IUnitComponent
 
@@ -89,6 +95,9 @@ namespace CG.CombatFramework
                 var instance = StatusEffectPool.Rent();
                 instance.Begin(definition, owner, source, stacks, power);
                 active.Add(instance);
+                activeChanged = true;
+                if (definition.ModifiesDamage) damageModifiers.Add(instance);
+                if (definition.EmpowersAttacks) empowers.Add(instance);
 
                 var tags = definition.GrantedTags.OrEmpty();
                 for (int i = 0; i < tags.Length; i++) owner.Tags.Add(tags[i]);
@@ -167,7 +176,7 @@ namespace CG.CombatFramework
         {
             for (int i = 0; i < active.Count; i++)
             {
-                if (active[i].Definition == deifnition) return true;
+                if (ReferenceEquals(active[i].Definition, deifnition)) return true;
             }
             return false;
         }
@@ -177,7 +186,7 @@ namespace CG.CombatFramework
             int total = 0;
             for (int i = 0; i < active.Count; i++)
             {
-                if (active[i].Definition == definition) total += active[i].Stacks;
+                if (ReferenceEquals(active[i].Definition, definition)) total += active[i].Stacks;
             }
             return total;
         }
@@ -192,22 +201,27 @@ namespace CG.CombatFramework
 
             try
             {
-                for (int i = 0; i < active.Count; i++)
+                if (activeChanged) RefreshTicked();
+                for (int i = 0; i < tickedCount; i++)
                 {
-                    tickBuffer.Add(active[i]);
-                }
-
-                for (int i = 0; i < tickBuffer.Count; i++)
-                {
-                    var effect = tickBuffer[i];
+                    var effect = ticked[i];
                     if (effect.IsActive && effect.Advance(deltaTime)) RemoveInternal(effect, EffectRemoveReason.Expired);
                 }
             }
             finally
             {
-                tickBuffer.Clear();
                 Exit();
             }
+        }
+
+        private void RefreshTicked()
+        {
+            activeChanged = false;
+            int count = active.Count;
+            if (ticked.Length < count) ticked = new StatusEffectInstance[Mathf.Max(count, ticked.Length * 2)];
+            else if (count < tickedCount) Array.Clear(ticked, count, tickedCount - count);
+            active.CopyTo(ticked);
+            tickedCount = count;
         }
 
         void IHealthListener.OnDied(in DiedEvent evt) => RemoveWhere(EffectRemoveReason.Died, null);
@@ -240,6 +254,9 @@ namespace CG.CombatFramework
         {
             if (!effect.IsActive) return;
             active.Remove(effect);
+            activeChanged = true;
+            damageModifiers.Remove(effect);
+            empowers.Remove(effect);
             var tags = effect.Definition.GrantedTags.OrEmpty();
             for (int i = 0; i < tags.Length; i++)
             {
@@ -256,7 +273,7 @@ namespace CG.CombatFramework
             for (int i = 0; i < active.Count; i++)
             {
                 var effect = active[i];
-                if (effect.Definition != definition) continue;
+                if (!ReferenceEquals(effect.Definition, definition)) continue;
                 if (!definition.StackPerSource || ReferenceEquals(effect.Source.Unit, source)) return effect;
             }
             return null;

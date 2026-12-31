@@ -723,7 +723,7 @@ Adding `System.Serializable`, `TypeMenu` and `BlockInfo` attributes are all a gr
 
 ## Design Decisions
 
-**Composition > inheritance**. There is no single monolith Unit component that handles all sorts of things (health, weapons, status effects). Units are instead built through adding multiple components/capabilities. Every component lookup goes through a `TryGet<T>`, a per-type slot index in a cached array.
+**Composition > inheritance**. There is no single monolith Unit component that handles all sorts of things (health, weapons, status effects). Units are instead built through adding multiple components/capabilities. Every component lookup goes through a `TryGet<T>`, a per-type slot index in a cached array. `unit.Find<T>` does the same and is faster in IL2CPP builds, so use it in blocks that run often.
 
 **Strategy Pattern**. Using `[SerializeReference]` allows for the strategy pattern to be extremely useful for designing everything in the inspector. Add your own custom Conditions, Actions, Targeting, etc and all you have to do is select that option in the dropdown of the item's ScriptableObject.
 

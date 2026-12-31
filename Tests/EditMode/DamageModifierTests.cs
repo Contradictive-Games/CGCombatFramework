@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine.TestTools.Constraints;
 using Is = UnityEngine.TestTools.Constraints.Is;
@@ -6,6 +7,21 @@ namespace CG.CombatFramework.Tests
 {
     public class DamageModifierTests
     {
+        private sealed class WrappedEffects : IStatusEffects
+        {
+            private readonly IStatusEffects inner;
+
+            public WrappedEffects(IStatusEffects inner) => this.inner = inner;
+
+            public IReadOnlyList<StatusEffectInstance> Active => inner.Active;
+            public StatusEffectHandle Apply(StatusEffectDefinition definition, IUnit source, int stacks = 1, float power = 1f) => inner.Apply(definition, source, stacks, power);
+            public bool Remove(StatusEffectHandle handle, EffectRemoveReason reason = EffectRemoveReason.Dispelled) => inner.Remove(handle, reason);
+            public int RemoveAll(StatusEffectDefinition definition, EffectRemoveReason reason = EffectRemoveReason.Dispelled) => inner.RemoveAll(definition, reason);
+            public int Dispel(CombatTag category, int max = int.MaxValue) => inner.Dispel(category, max);
+            public bool Has(StatusEffectDefinition definition) => inner.Has(definition);
+            public int GetStacks(StatusEffectDefinition definition) => inner.GetStacks(definition);
+        }
+
         private TestAssets assets;
         private FakeUnit attacker;
         private FakeUnit target;
@@ -48,9 +64,10 @@ namespace CG.CombatFramework.Tests
             return assets.Effect(name, duration: 10f, maxStacks: maxStacks, behaviors: TestRecipes.Configure(behavior, fields));
         }
 
-        private float Hit(FakeUnit from, float amount = 100f, DamageType type = null)
+        private float Hit(FakeUnit from, float amount = 100f, DamageType type = null, FakeUnit on = null)
         {
-            return pipeline.Run(new DamageRequest(amount, type, new ActionContext(from, null, target), DamageFlags.None), target).Amount;
+            on ??= target;
+            return pipeline.Run(new DamageRequest(amount, type, new ActionContext(from, null, on), DamageFlags.None), on).Amount;
         }
 
         [Test]
@@ -155,6 +172,34 @@ namespace CG.CombatFramework.Tests
             var request = new DamageRequest(10f, null, new ActionContext(attacker, null, target), DamageFlags.None);
             pipeline.Run(in request, target);
             Assert.That(() => { pipeline.Run(in request, target); }, Is.Not.AllocatingGCMemory());
+        }
+
+        [Test]
+        public void ItStopsWhenTheEffectEnds_AndOthersAreUnaffected()
+        {
+            var mark = Modifier("Mark", 2f);
+            var burn = Modifier("Burn", 1.5f);
+            Effects(target).Apply(assets.Effect("Unrelated", duration: 0f), attacker);
+            Effects(target).Apply(mark, attacker);
+            Effects(target).Apply(burn, attacker);
+            Assert.AreEqual(300f, Hit(attacker), 0.01f);
+            Effects(target).RemoveAll(mark);
+            Assert.AreEqual(150f, Hit(attacker), 0.01f);
+            Effects(target).Apply(mark, attacker);
+            Assert.AreEqual(300f, Hit(attacker), 0.01f);
+            Effects(target).RemoveAll(mark);
+            Effects(target).RemoveAll(burn);
+            Assert.AreEqual(100f, Hit(attacker), 0.01f);
+        }
+
+        [Test]
+        public void AnotherEffectsComponent_StillWorks()
+        {
+            using var custom = new FakeUnit("Custom");
+            custom.Add(new FakeHealth { Owner = custom });
+            custom.Add(new WrappedEffects(Effects(target)));
+            Effects(target).Apply(Modifier("Mark", 2f), attacker);
+            Assert.AreEqual(200f, Hit(attacker, on: custom), 0.01f);
         }
     }
 }

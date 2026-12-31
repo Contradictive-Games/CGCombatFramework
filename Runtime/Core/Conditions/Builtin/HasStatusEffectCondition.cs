@@ -13,7 +13,7 @@ namespace CG.CombatFramework
         public bool Evaluate(in ActionContext ctx)
         {
             var unit = ctx.GetUnit(subject);
-            return unit != null && unit.TryGet<IStatusEffects>(out var effects) && effects.GetStacks(effect) >= minStacks;
+            return unit != null && unit.Find<IStatusEffects>(out var effects) && effects.GetStacks(effect) >= minStacks;
         }
     }
 }

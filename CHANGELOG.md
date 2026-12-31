@@ -28,9 +28,12 @@
 - Death Save status effect behavior and damage step, for cheat death effects. A hit that would kill sets health to a share of max instead and runs actions
 - Cheat Death effect template, and Combat Doctor finds pipelines without a Death Save step
 - Pick and Pool on the Reduce Cooldown action, to shorten or finish one random cooldown
+- `unit.Find<T>()`, which does the same as `unit.TryGet<T>()` but is faster in IL2CPP builds. Use it in custom blocks that run often
 - `IStatusEffects.RemoveStacks`. Custom `IStatusEffects` types keep working, but remove the whole effect until they implement it
 
 ### Changed
+- Faster damage, combat ticks, delayed actions, status effects, stat, resource and tag lookups, hit sorting and projectiles, without extra allocations
+- `Target` and `Hit` on `ActionContext` are no longer read-only. Blocks still can't change the context they are given
 - An ability stopped by its own shot raises one `FiringPhaseChangedEvent` instead of two
 - The Standard pipeline template ends with a Death Save step
 - **Breaking** `DamagePipeline` is now `HealthPipeline`, with `DamageSteps` (was `Steps`) and `HealSteps`. Saved assets upgrade by themselves

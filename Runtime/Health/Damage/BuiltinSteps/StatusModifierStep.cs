@@ -15,9 +15,9 @@ namespace CG.CombatFramework
 
         private static void Apply(IUnit host, DamageSide side, ref DamageCalculation calc)
         {
-            if(host == null || !host.TryGet<IStatusEffects>(out var effects)) return;
+            if(host == null || !host.Find<IStatusEffects>(out var effects)) return;
 
-            var active = effects.Active;
+            var active = effects is StatusEffectsComponent component ? component.DamageModifiers : effects.Active;
             for(int i = 0; i < active.Count; i++)
             {
                 var effect = active[i];

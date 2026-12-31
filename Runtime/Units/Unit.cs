@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 
 namespace CG.CombatFramework
@@ -31,6 +32,7 @@ namespace CG.CombatFramework
         private object[] found = Array.Empty<object>();
         private ITickSource tickSource;
         private Faction factionOverride;
+        private Transform cachedTransform;
         private IHealth health;
         private UnitHandle owner;
         private TagContainer tags;
@@ -39,7 +41,7 @@ namespace CG.CombatFramework
         private float departureLeft;
 
         public string DisplayName => string.IsNullOrEmpty(displayName) ? name : displayName;
-        public Transform Transform => transform;
+        public Transform Transform => cachedTransform is null ? cachedTransform = transform : cachedTransform;
         public Faction Faction => factionOverride != null ? factionOverride : faction;
         public TagContainer Tags => tags ??= new TagContainer(this);
         public EventBus Events { get; } = new();
@@ -209,7 +211,7 @@ namespace CG.CombatFramework
                 var cached = cache[index];
                 if(cached != null)
                 {
-                    component = ReferenceEquals(cached, notFound) ? null : (T)cached;
+                    component = ReferenceEquals(cached, notFound) ? null : UnsafeUtility.As<object, T>(ref cached);
                     return component != null;
                 }
             }

@@ -8,7 +8,7 @@ namespace CG.CombatFramework
 
         public static float GetHealAbsorb(this IUnit unit)
         {
-            if(unit == null || !unit.TryGet<IStatusEffects>(out var effects)) return 0f;
+            if(unit == null || !unit.Find<IStatusEffects>(out var effects)) return 0f;
             var active = effects.Active;
             float total = 0f;
             for(int i = 0; i < active.Count; i++)

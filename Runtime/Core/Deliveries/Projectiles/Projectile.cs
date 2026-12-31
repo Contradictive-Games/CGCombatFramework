@@ -14,6 +14,7 @@ namespace CG.CombatFramework
         private readonly HashSet<IUnit> alreadyHit = new(ReferenceComparer<IUnit>.Instance);
         private readonly List<HitCandidate> impacts = new();
         private ObjectPool<Projectile> pool;
+        private Transform cachedTransform;
         private DeliveryContext shot;
         private ProjectileFlight flight;
         private Vector3 velocity;
@@ -24,6 +25,8 @@ namespace CG.CombatFramework
         private float retargetTimer;
         private int unitsLeft;
         private int bouncesLeft;
+
+        private Transform Body => cachedTransform is null ? cachedTransform = transform : cachedTransform;
 
         public bool IsInAir { get; private set; }
         public DeliveryContext Shot => shot;
@@ -49,7 +52,7 @@ namespace CG.CombatFramework
                 : ctx.Direction.normalized * settings.Speed;
 
             facing = Facing(velocity, ctx.Direction);
-            transform.SetPositionAndRotation(ctx.Origin, facing);
+            Body.SetPositionAndRotation(ctx.Origin, facing);
             gameObject.SetActive(true);
             IsInAir = true;
             CombatServices.TickSource.Register(this);
@@ -67,7 +70,7 @@ namespace CG.CombatFramework
             Steer(deltaTime);
             if (flight.Gravity > 0f) velocity += Vector3.down * (flight.Gravity * deltaTime);
 
-            Vector3 from = transform.position;
+            Vector3 from = Body.position;
             Vector3 move = velocity * deltaTime;
             float step = move.magnitude;
 
@@ -121,9 +124,9 @@ namespace CG.CombatFramework
             }
 
             if (flight.Gravity > 0f || flight.HomingTurnRate > 0f) facing = Facing(velocity, dir);
-            transform.SetPositionAndRotation(from + move, facing);
+            Body.SetPositionAndRotation(from + move, facing);
             travelled += step;
-            if (age >= flight.Lifetime) Stop(transform.position, -dir, ProjectileStopReason.Expired);
+            if (age >= flight.Lifetime) Stop(Body.position, -dir, ProjectileStopReason.Expired);
         }
 
         private bool Sweep(Vector3 from, Vector3 to, IUnit source, out bool nearUnit)
@@ -178,7 +181,7 @@ namespace CG.CombatFramework
                 if (target == null) return;
             }
 
-            Vector3 to = target.Transform.position + Vector3.up * flight.HomingHeight - transform.position;
+            Vector3 to = target.Transform.position + Vector3.up * flight.HomingHeight - Body.position;
             if (to.sqrMagnitude < 0.0001f) return;
             float speed = velocity.magnitude;
             velocity = Vector3.RotateTowards(velocity, to.normalized * speed, flight.HomingTurnRate * Mathf.Deg2Rad * deltaTime, 0f);
@@ -189,7 +192,7 @@ namespace CG.CombatFramework
             var source = shot.Action.SourceUnit;
             if (source == null) return null;
 
-            Vector3 position = transform.position;
+            Vector3 position = Body.position;
             Vector3 forward = velocity;
 
             IUnit best = null;
@@ -212,10 +215,10 @@ namespace CG.CombatFramework
         private void Bounce(Vector3 point, Vector3 normal)
         {
             bouncesLeft--;
-            travelled += Vector3.Distance(transform.position, point);
+            travelled += Vector3.Distance(Body.position, point);
             velocity = Vector3.Reflect(velocity, normal) * flight.BounceSpeedKept;
             facing = Facing(velocity, normal);
-            transform.SetPositionAndRotation(point + normal * 0.01f, facing);
+            Body.SetPositionAndRotation(point + normal * 0.01f, facing);
             alreadyHit.Clear();
 
             var source = shot.Action.SourceUnit;
@@ -226,7 +229,7 @@ namespace CG.CombatFramework
         private void HitUnit(in HitCandidate impact)
         {
             unitsLeft--;
-            transform.position = impact.Hit.Point;
+            Body.position = impact.Hit.Point;
 
             if(flight.OnHitUnit != null)
             {
@@ -251,7 +254,7 @@ namespace CG.CombatFramework
 
         public void Release()
         {
-            if(IsInAir) Finish(transform.position, Vector3.zero, ProjectileStopReason.Released);
+            if(IsInAir) Finish(Body.position, Vector3.zero, ProjectileStopReason.Released);
         }
 
         private void Finish(Vector3 point, Vector3 normal, ProjectileStopReason reason)

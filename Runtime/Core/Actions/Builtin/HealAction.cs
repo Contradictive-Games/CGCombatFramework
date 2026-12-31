@@ -17,7 +17,7 @@ namespace CG.CombatFramework
         public void Apply(in ActionContext ctx)
         {
             var target = ctx.GetUnit(subject);
-            if(target == null || !target.TryGet<IHealth>(out var health)) return;
+            if(target == null || !target.Find<IHealth>(out var health)) return;
 
             float value = amount.Evaluate(in ctx);
             if(value > 0f) health.ApplyHeal(new HealRequest(value, in ctx, flags));

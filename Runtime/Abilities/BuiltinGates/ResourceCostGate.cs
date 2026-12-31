@@ -54,7 +54,7 @@ namespace CG.CombatFramework
                 {
                     resolved = true;
                     resource = null;
-                    if(control.Owner.TryGet<IResourceProvider>(out var provider)) provider.TryGet(settings.resource, out resource);
+                    if(control.Owner.Find<IResourceProvider>(out var provider)) provider.TryGet(settings.resource, out resource);
                 }
                 found = resource;
                 return found != null;

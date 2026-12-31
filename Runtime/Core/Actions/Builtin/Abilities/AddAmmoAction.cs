@@ -17,7 +17,7 @@ namespace CG.CombatFramework
         public void Apply(in ActionContext ctx)
         {
             var unit = ctx.GetUnit(subject);
-            if(unit == null || !unit.TryGet<AbilityLoadout>(out var loadout)) return;
+            if(unit == null || !unit.Find<AbilityLoadout>(out var loadout)) return;
             if(slot != null)
             {
                 if(loadout.TryGet(slot, out var ability) && ability.TryGetGate<IReloadable>(out var magazine)) magazine.AddAmmo(amount);

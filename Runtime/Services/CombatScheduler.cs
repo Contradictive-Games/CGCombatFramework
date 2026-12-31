@@ -5,6 +5,8 @@ namespace CG.CombatFramework
 {
     public static class CombatScheduler
     {
+        private const int k_InitialCapacity = 16;
+
         private struct Pending
         {
             public int Key;
@@ -18,11 +20,14 @@ namespace CG.CombatFramework
             public IUnit Source => Deliveries != null ? Delivery.Action.SourceUnit : Action.SourceUnit;
         }
 
-        private static readonly List<Pending> pending = new();
+        private static Pending[] pending = new Pending[k_InitialCapacity];
         private static readonly List<Pending> cancelling = new();
+        private static int count;
+        private static int watchedSources;
+        private static float nextDue = float.MaxValue;
         private static int nextKey;
 
-        internal static int Count => pending.Count;
+        internal static int Count => count;
 
         public static int Schedule(float delay, IDelivery[] deliveries, in DeliveryContext ctx, bool cancelIfSourceDies = false)
         {
@@ -30,7 +35,7 @@ namespace CG.CombatFramework
             EnsureTicking();
             int key = ++nextKey;
             float wait = Mathf.Max(0f, delay);
-            pending.Add(new Pending
+            Add(new Pending
             {
                 Key = key,
                 Due = CombatServices.Time + wait,
@@ -49,7 +54,7 @@ namespace CG.CombatFramework
             EnsureTicking();
             int key = ++nextKey;
             float wait = Mathf.Max(0f, delay);
-            pending.Add(new Pending
+            Add(new Pending
             {
                 Key = key,
                 Due = CombatServices.Time + wait,
@@ -64,7 +69,7 @@ namespace CG.CombatFramework
 
         public static bool Cancel(int key)
         {
-            for(int i = 0; i < pending.Count; i++)
+            for(int i = 0; i < count; i++)
             {
                 if(pending[i].Key != key) continue;
                 CancelAt(i, ScheduleCancelReason.Cancelled);
@@ -77,9 +82,9 @@ namespace CG.CombatFramework
         {
             if(source == null) return 0;
             int cancelled = 0;
-            for(int i = pending.Count - 1; i >= 0; i--)
+            for(int i = count - 1; i >= 0; i--)
             {
-                if(i >= pending.Count || !ReferenceEquals(pending[i].Source, source)) continue;
+                if(i >= count || !ReferenceEquals(pending[i].Source, source)) continue;
                 CancelAt(i, ScheduleCancelReason.Cancelled);
                 cancelled++;
             }
@@ -89,16 +94,22 @@ namespace CG.CombatFramework
         private static void CancelAt(int index, ScheduleCancelReason reason)
         {
             var removed = pending[index];
-            pending.RemoveAt(index);
+            count--;
+            System.Array.Copy(pending, index + 1, pending, index, count - index);
+            pending[count] = default;
+            if(removed.NeedsSource) watchedSources--;
             var source = removed.Source;
             GameEvents.Raise(source, new ScheduleCancelledEvent(source, removed.Key, reason));
         }
 
         public static void Clear()
         {
-            if (pending.Count == 0) return;
-            cancelling.AddRange(pending);
-            pending.Clear();
+            if (count == 0) return;
+            for (int i = 0; i < count; i++)
+            {
+                cancelling.Add(pending[i]);
+            }
+            Empty();
             for (int i = 0; i < cancelling.Count; i++)
             {
                 var source = cancelling[i].Source;
@@ -107,12 +118,29 @@ namespace CG.CombatFramework
             cancelling.Clear();
         }
 
+        private static void Add(in Pending item)
+        {
+            if(count == pending.Length) System.Array.Resize(ref pending, count * 2);
+            pending[count++] = item;
+            if(item.NeedsSource) watchedSources++;
+            if(item.Due < nextDue) nextDue = item.Due;
+        }
+
+        private static void Empty()
+        {
+            System.Array.Clear(pending, 0, count);
+            count = 0;
+            watchedSources = 0;
+            nextDue = float.MaxValue;
+        }
+
         private static void EnsureTicking() => _ = CombatServices.TickSource;
 
         internal static void RunDue()
         {
             float now = CombatServices.Time;
-            for (int i = 0; i < pending.Count;)
+            if(watchedSources == 0 && now < nextDue) return;
+            for (int i = 0; i < count;)
             {
                 if (pending[i].NeedsSource && !(pending[i].Source?.IsAlive ?? false))
                 {
@@ -125,19 +153,26 @@ namespace CG.CombatFramework
                     continue;
                 }
                 var due = pending[i];
-                pending[i] = pending[pending.Count - 1];
-                pending.RemoveAt(pending.Count - 1);
+                pending[i] = pending[--count];
+                pending[count] = default;
+                if(due.NeedsSource) watchedSources--;
                 var source = due.Source;
                 GameEvents.Raise(source, new ScheduleResolvedEvent(source, due.Key));
                 if (due.Deliveries != null) due.Deliveries.DeliverAll(in due.Delivery);
                 else Actions.ApplyAll(due.Actions, in due.Action);
+            }
+
+            nextDue = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                if(pending[i].Due < nextDue) nextDue = pending[i].Due;
             }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ClearStatics()
         {
-            pending.Clear();
+            Empty();
             cancelling.Clear();
             nextKey = 0;
         }

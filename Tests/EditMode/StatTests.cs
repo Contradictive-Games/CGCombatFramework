@@ -37,5 +37,26 @@ namespace CG.CombatFramework.Tests
             var block = new StatBlock(null);
             Assert.AreEqual(1.5f, block.GetOrCreate(assets.Stat("Haste", 1.5f)).Value);
         }
+
+        [Test]
+        public void StatBlock_OnlyFindsItsOwnStats_WhenManyTypesExist()
+        {
+            var types = new StatType[50];
+            for (int i = 0; i < types.Length; i++) types[i] = assets.Stat($"Stat {i}", i);
+            var even = new StatBlock(null);
+            var last = new StatBlock(null);
+            last.GetOrCreate(types[49]);
+            for (int i = 0; i < types.Length; i += 2) even.GetOrCreate(types[i]);
+
+            for (int i = 0; i < types.Length; i++)
+            {
+                Assert.AreEqual(i % 2 == 0 ? i : -1f, even.GetValue(types[i], -1f));
+                Assert.AreEqual(i % 2 == 0, even.TryGetStat(types[i], out _));
+                Assert.AreEqual(i == 49, last.TryGetStat(types[i], out _));
+            }
+            Assert.AreEqual(-1f, even.GetValue(assets.Stat("Made Later"), -1f));
+            Assert.AreEqual(-1f, even.GetValue(null, -1f));
+            Assert.AreSame(even.GetOrCreate(types[4]), even.GetOrCreate(types[4]));
+        }
     }
 }

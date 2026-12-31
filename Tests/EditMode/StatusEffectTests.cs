@@ -275,5 +275,39 @@ namespace CG.CombatFramework.Tests
             effects.Apply(stun, caster);
             Assert.AreEqual(free - 1, StatusEffectPool.FreeCount);
         }
+
+        [Test]
+        public void AppliedDuringATick_StartsCountingOnTheNextOne()
+        {
+            var late = assets.Effect("Late", duration: 1f);
+            var burn = assets.Effect("Burn", duration: 10f, tickInterval: 1f,
+                behaviors: TestRecipes.OnTick(TestRecipes.Configure(new ApplyStatusEffectAction(), ("effect", late))));
+            effects.Apply(burn, host);
+
+            effects.Tick(1f);
+            Assert.IsTrue(effects.Has(late));
+            effects.Tick(0.9f);
+            Assert.IsTrue(effects.Has(late), "0.9 of 1 second has passed");
+        }
+
+        [Test]
+        public void ManyEffectsEndingAtDifferentTimes_AllTickUntilTheirEnd()
+        {
+            var definitions = new StatusEffectDefinition[30];
+            for (int i = 0; i < definitions.Length; i++)
+            {
+                definitions[i] = assets.Effect($"Effect {i}", duration: 0.5f + i * 7 % 30);
+                effects.Apply(definitions[i], caster);
+            }
+            for (int second = 1; second <= 30; second++)
+            {
+                effects.Tick(1f);
+                for (int i = 0; i < definitions.Length; i++)
+                {
+                    Assert.AreEqual(i * 7 % 30 >= second, effects.Has(definitions[i]), $"effect {i} after {second}s");
+                }
+            }
+            Assert.AreEqual(0, effects.Active.Count);
+        }
     }
 }

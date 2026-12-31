@@ -16,7 +16,7 @@ namespace CG.CombatFramework
         public void Process(ref DamageCalculation calc)
         {
             if(shield == null || calc.Amount <= 0f || calc.Request.Has(DamageFlags.IgnoreShield)) return;
-            if(!calc.TargetUnit.TryGet<IResourceProvider>(out var provider) || !provider.TryGet(shield, out var r)) return;
+            if(!calc.TargetUnit.Find<IResourceProvider>(out var provider) || !provider.TryGet(shield, out var r)) return;
             if(r.IsDepleted)
             {
                 if(!delayFromBreakOnly) r.RestartLossTimer();

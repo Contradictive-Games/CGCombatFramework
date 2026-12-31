@@ -16,7 +16,7 @@ namespace CG.CombatFramework
         public void Apply(in ActionContext ctx)
         {
             var unit = ctx.GetUnit(subject);
-            if (unit != null && unit.TryGet<IStatusEffects>(out var effects)) effects.RemoveAll(effect);
+            if (unit != null && unit.Find<IStatusEffects>(out var effects)) effects.RemoveAll(effect);
         }
     }
 }

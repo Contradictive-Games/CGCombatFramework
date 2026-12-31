@@ -31,8 +31,8 @@ namespace CG.CombatFramework
 
         internal static EmpowerNextBehavior Take(IUnit unit, AbilityDefinition ability)
         {
-            if(!unit.TryGet<IStatusEffects>(out var effects)) return null;
-            var active = effects.Active;
+            if(!unit.Find<IStatusEffects>(out var effects)) return null;
+            var active = effects is StatusEffectsComponent component ? component.Empowers : effects.Active;
             for(int i = 0; i < active.Count; i++)
             {
                 var behaviors = active[i].Definition.Behaviors.OrEmpty();

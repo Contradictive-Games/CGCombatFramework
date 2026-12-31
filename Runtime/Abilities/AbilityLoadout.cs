@@ -99,7 +99,7 @@ namespace CG.CombatFramework
         private void AddModifiers(Ability ability)
         {
             var modifiers = ability.Definition.EquippedModifiers.OrEmpty();
-            if(modifiers.Length == 0 || !owner.TryGet<IStatProvider>(out var stats)) return;
+            if(modifiers.Length == 0 || !owner.Find<IStatProvider>(out var stats)) return;
             stats.RemoveAllModifiersFromSource(ability);
             for(int i = 0; i < modifiers.Length; i++)
             {
@@ -112,7 +112,7 @@ namespace CG.CombatFramework
         private void RemoveModifiers(Ability ability)
         {
             if(ability.Definition.EquippedModifiers.OrEmpty().Length == 0) return;
-            if(owner.TryGet<IStatProvider>(out var stats)) stats.RemoveAllModifiersFromSource(ability);
+            if(owner.Find<IStatProvider>(out var stats)) stats.RemoveAllModifiersFromSource(ability);
         }
         
         public void UnequipAll()

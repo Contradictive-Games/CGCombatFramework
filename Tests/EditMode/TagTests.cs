@@ -166,5 +166,25 @@ namespace CG.CombatFramework.Tests
             tags.Add(assets.Tag("State.Stunned"));
             Assert.AreEqual(0, globalAdded);
         }
+
+        [Test]
+        public void Has_CountsEveryChild_AndClearForgetsThemAll()
+        {
+            var root = assets.Tag("Root");
+            var first = assets.Tag("First", root);
+            var second = assets.Tag("Second", root);
+            var tags = new TagContainer(null);
+            tags.Add(first);
+            tags.Add(second);
+            Assert.IsFalse(tags.Has(assets.Tag("Made Later")));
+            tags.Remove(first);
+            Assert.IsTrue(tags.Has(root));
+            tags.Clear();
+            Assert.IsFalse(tags.Has(root));
+            Assert.IsFalse(tags.Has(second));
+            tags.Add(second);
+            tags.Remove(second);
+            Assert.IsFalse(tags.Has(root));
+        }
     }
 }

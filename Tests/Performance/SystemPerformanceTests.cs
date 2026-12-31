@@ -1,12 +1,18 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using Unity.PerformanceTesting;
+using UnityEngine;
 
 namespace CG.CombatFramework.Tests
 {
     public class SystemPerformanceTests
     {
         private readonly struct Ping : ICombatEvent { }
+
+        private sealed class Nothing : ITickable
+        {
+            public void Tick(float deltaTime) { }
+        }
 
         private TestAssets assets;
         private readonly List<FakeUnit> units = new();
@@ -168,6 +174,81 @@ namespace CG.CombatFramework.Tests
                 CombatServices.Events.Unsubscribe(listener);
             }
             Assert.AreEqual(owned, heard > 0);
+        }
+
+        [Test, Performance]
+        public void Scheduler_FiveHundredWaiting([Values(false, true)] bool cancelIfSourceDies)
+        {
+            var actions = new IAction[] { new CountingAction() };
+            var ctx = new ActionContext(Unit("Source"), null);
+            for (int i = 0; i < 500; i++) CombatScheduler.Schedule(1e6f + i, actions, in ctx, cancelIfSourceDies);
+            try
+            {
+                Run(CombatScheduler.RunDue, 100);
+            }
+            finally
+            {
+                CombatScheduler.Clear();
+            }
+        }
+
+        [Test, Performance]
+        public void Ticker_StepAThousand()
+        {
+            var ticker = new GameObject("Ticker").AddComponent<CombatTicker>();
+            ticker.enabled = false;
+            for (int i = 0; i < 1000; i++) ticker.Register(new Nothing());
+            Run(() => ticker.Step(1f / 60f), 20);
+            Object.DestroyImmediate(ticker.gameObject);
+        }
+
+        [Test, Performance]
+        public void HitCollector_AddAndSort([Values(5, 20, 200)] int count)
+        {
+            var random = new System.Random(5);
+            var distances = new float[count];
+            for (int i = 0; i < count; i++)
+            {
+                Unit($"Unit {i}");
+                distances[i] = (float)random.NextDouble() * 50f;
+            }
+            Run(() =>
+            {
+                var hits = HitCollector.Rent();
+                for (int i = 0; i < count; i++) hits.Add(units[i], default, distances[i]);
+                hits.SortByDistance();
+                HitCollector.Return(hits);
+            }, 50);
+        }
+
+        [Test, Performance]
+        public void StatusModifierStep_TenUnrelatedEffects()
+        {
+            var attacker = Unit("Attacker");
+            var target = Unit("Target");
+            var outgoing = attacker.AddUnitComponent<StatusEffectsComponent>();
+            var incoming = target.AddUnitComponent<StatusEffectsComponent>();
+            for (int i = 0; i < 10; i++)
+            {
+                var effect = assets.Effect($"Effect {i}", duration: 0f);
+                outgoing.Apply(effect, attacker);
+                incoming.Apply(effect, target);
+            }
+            var pipeline = assets.Make<HealthPipeline>();
+            pipeline.DamageSteps = new IDamageStep[] { new StatusModifierStep() };
+            var request = new DamageRequest(40f, null, new ActionContext(attacker, null, target), DamageFlags.None);
+            Run(() => pipeline.Run(in request, target), 1000);
+        }
+
+        private static void Run(System.Action body, int iterations)
+        {
+            Measure.Method(body)
+                .SampleGroup(new SampleGroup("System Performance", SampleUnit.Microsecond))
+                .WarmupCount(10)
+                .MeasurementCount(30)
+                .IterationsPerMeasurement(iterations)
+                .GC()
+                .Run();
         }
     }
 }

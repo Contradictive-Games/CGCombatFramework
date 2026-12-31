@@ -20,7 +20,7 @@ namespace CG.CombatFramework
         public bool Evaluate(in ActionContext ctx)
         {
             var unit = ctx.GetUnit(subject);
-            if(unit == null || !unit.TryGet<IResourceProvider>(out var provider) || !provider.TryGet(resource, out var r)) return false;
+            if(unit == null || !unit.Find<IResourceProvider>(out var provider) || !provider.TryGet(resource, out var r)) return false;
             return comparison == ThresholdComparison.Below ? r.Normalized < fraction : r.Normalized >= fraction;
         }
     }

@@ -26,7 +26,7 @@ namespace CG.CombatFramework
         public void Apply(in ActionContext ctx)
         {
             var unit = ctx.GetUnit(subject);
-            if(unit == null || !unit.TryGet<AbilityLoadout>(out var loadout)) return;
+            if(unit == null || !unit.Find<AbilityLoadout>(out var loadout)) return;
             float amount = finish ? 0f : seconds.Evaluate(in ctx);
             if(pick == CooldownPick.RandomCooling)
             {

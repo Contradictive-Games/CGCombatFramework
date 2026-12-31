@@ -31,6 +31,31 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test]
+        public void Find_GivesTheSameAsTryGet()
+        {
+            var unit = world.Spawn(world.CreateTemplate());
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.IsTrue(unit.Find<IHealth>(out var health));
+                Assert.IsTrue(unit.TryGet<IHealth>(out var expected));
+                Assert.AreSame(expected, health);
+                Assert.IsTrue(unit.Find<HealthComponent>(out var component));
+                Assert.AreSame(expected, component);
+                Assert.IsFalse(unit.Find<IKnockbackReceiver>(out var missing));
+                Assert.IsNull(missing);
+            }
+            var probe = new KnockbackProbe();
+            ((Unit)unit).AddUnitComponent(probe);
+            Assert.IsTrue(unit.Find<IKnockbackReceiver>(out var receiver));
+            Assert.AreSame(probe, receiver);
+            Assert.That(() =>
+            {
+                unit.Find<IStatProvider>(out _);
+                unit.Find<AbilityLoadout>(out _);
+            }, Is.Not.AllocatingGCMemory());
+        }
+
+        [Test]
         public void TryGet_AndGetStat_AllocateNothing()
         {
             var unit = world.Spawn(world.CreateTemplate());

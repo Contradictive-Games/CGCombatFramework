@@ -24,7 +24,7 @@ namespace CG.CombatFramework
 
         public void OnApplied(StatusEffectInstance effect)
         {
-            if(!effect.Host.TryGet<IStatProvider>(out var stats)) return;
+            if(!effect.Host.Find<IStatProvider>(out var stats)) return;
             var added = new StatModifier[modifiers.Length];
             Applied[effect] = added;
             for(int i = 0 ; i < modifiers.Length; i++)
@@ -39,7 +39,7 @@ namespace CG.CombatFramework
 
         public void OnStacksChanged(StatusEffectInstance effect, int previousStacks)
         {
-            if(!Applied.TryGetValue(effect, out var added) || !effect.Host.TryGet<IStatProvider>(out var stats)) return;
+            if(!Applied.TryGetValue(effect, out var added) || !effect.Host.Find<IStatProvider>(out var stats)) return;
             for(int i = 0; i < added.Length; i++)
             {
                 var entry = modifiers[i];
@@ -51,7 +51,7 @@ namespace CG.CombatFramework
 
         public void OnRemoved(StatusEffectInstance effect, EffectRemoveReason reason)
         {
-            if(!Applied.Remove(effect, out var added) || !effect.Host.TryGet<IStatProvider>(out var stats)) return;
+            if(!Applied.Remove(effect, out var added) || !effect.Host.Find<IStatProvider>(out var stats)) return;
             for(int i = 0; i < added.Length; i++)
             {
                 if(added[i] != null) stats.GetOrCreate(modifiers[i].Stat).TryRemoveModifier(added[i]);

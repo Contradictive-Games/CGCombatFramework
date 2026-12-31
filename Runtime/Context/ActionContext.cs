@@ -7,12 +7,12 @@ namespace CG.CombatFramework
         Owner //source unit owner (e.g: player on summoned turret)
     }
 
-    public readonly struct ActionContext
+    public struct ActionContext
     {
         public readonly UnitHandle Source;
-        public readonly UnitHandle Target;
+        public UnitHandle Target;
         public readonly IGameDefinition Cause;
-        public readonly HitData Hit;
+        public HitData Hit;
         public readonly float Power;
         public readonly int Stacks;
         public readonly int ProcDepth;
@@ -50,11 +50,11 @@ namespace CG.CombatFramework
         }
 
 
-        public IUnit SourceUnit => Source.Get();
-        public IUnit TargetUnit => Target.Get();
-        public IGameRandom Random => random ?? CombatServices.Random;
+        public readonly IUnit SourceUnit => Source.Get();
+        public readonly IUnit TargetUnit => Target.Get();
+        public readonly IGameRandom Random => random ?? CombatServices.Random;
 
-        public IUnit GetUnit(Subject subject) => subject switch
+        public readonly IUnit GetUnit(Subject subject) => subject switch
         {
             Subject.Target => TargetUnit,
             Subject.Owner => SourceUnit?.Root(),
@@ -67,9 +67,21 @@ namespace CG.CombatFramework
         /// <param name="target"></param>
         /// <param name="hit"></param>
         /// <returns></returns>
-        public ActionContext Retarget(IUnit target, in HitData hit) => new(in this, new UnitHandle(target), in hit, ProcDepth, Stacks, Empower);
-        public ActionContext Nested(IUnit target) => new(in this, new UnitHandle(target), in Hit, ProcDepth + 1, Stacks, Empower);
-        public ActionContext ForStacks(int stacks) => new(in this, Target, in Hit, ProcDepth, stacks, Empower);
-        internal ActionContext WithoutEmpower() => new(in this, Target, in Hit, ProcDepth, Stacks, null);
+        public readonly ActionContext Retarget(IUnit target, in HitData hit)
+        {
+            var aimed = this;
+            aimed.Aim(target, in hit);
+            return aimed;
+        }
+
+        internal void Aim(IUnit target, in HitData hit)
+        {
+            Target = new UnitHandle(target);
+            Hit = hit;
+        }
+
+        public readonly ActionContext Nested(IUnit target) => new(in this, new UnitHandle(target), in Hit, ProcDepth + 1, Stacks, Empower);
+        public readonly ActionContext ForStacks(int stacks) => new(in this, Target, in Hit, ProcDepth, stacks, Empower);
+        internal readonly ActionContext WithoutEmpower() => new(in this, Target, in Hit, ProcDepth, Stacks, null);
     }
 }

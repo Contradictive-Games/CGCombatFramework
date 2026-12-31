@@ -22,7 +22,7 @@ namespace CG.CombatFramework
         public static DeliveryContext FromUnit(IUnit source, IGameDefinition cause, float power = 1f, IGameRandom random = null, EmpowerNextBehavior empower = null)
         {
             var action = new ActionContext(source, cause, null, default, power, 1, 0, random, 0f, empower);
-            if (source.TryGet<IAimProvider>(out var aim))
+            if (source.Find<IAimProvider>(out var aim))
             {
                 return new DeliveryContext(in action, aim.Origin, aim.Direction, aim.AimPoint);
             }

@@ -13,7 +13,7 @@ namespace CG.CombatFramework
         public float Apply(float value, in ActionContext ctx)
         {
             var unit = ctx.GetUnit(subject);
-            if(unit == null || effect == null || !unit.TryGet<IStatusEffects>(out var effects)) return value;
+            if(unit == null || effect == null || !unit.Find<IStatusEffects>(out var effects)) return value;
             return value * (1f + effects.GetStacks(effect) * perStack);
         }
     }

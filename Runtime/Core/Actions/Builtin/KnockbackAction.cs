@@ -24,7 +24,7 @@ namespace CG.CombatFramework
         public void Apply(in ActionContext ctx)
         {
             var target = ctx.GetUnit(subject);
-            if(target == null || !target.TryGet<IKnockbackReceiver>(out var receiver)) return;
+            if(target == null || !target.Find<IKnockbackReceiver>(out var receiver)) return;
 
             float amount = force.Evaluate(in ctx) * (1f - Mathf.Clamp01(target.GetStat(resistance)));
             if(Mathf.Abs(amount) < 0.0001f) return;

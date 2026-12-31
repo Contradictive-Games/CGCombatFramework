@@ -16,7 +16,7 @@ namespace CG.CombatFramework
         public float Apply(float value, in ActionContext ctx)
         {
             var unit = ctx.GetUnit(subject);
-            if(unit == null || !unit.TryGet<IResourceProvider>(out var provider) || !provider.TryGet(resource, out var r)) return value;
+            if(unit == null || !unit.Find<IResourceProvider>(out var provider) || !provider.TryGet(resource, out var r)) return value;
 
             float amount = part switch
             {

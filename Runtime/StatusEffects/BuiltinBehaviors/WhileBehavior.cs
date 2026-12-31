@@ -28,7 +28,7 @@ namespace CG.CombatFramework
             bool want = conditions.All(in ctx);
             bool has = Granted.TryGetValue(owner, out var handle) && handle.IsValid;
 
-            if(want && !has && host.TryGet<IStatusEffects>(out var effects))
+            if(want && !has && host.Find<IStatusEffects>(out var effects))
             {
                 Granted[owner] = effects.Apply(effect, owner.SourceUnit ?? host, 1, owner.Power);
             }
@@ -40,7 +40,7 @@ namespace CG.CombatFramework
 
         private void Revoke(StatusEffectInstance owner)
         {
-            if(Granted.Remove(owner, out var handle) && owner.Host.TryGet<IStatusEffects>(out var effects))
+            if(Granted.Remove(owner, out var handle) && owner.Host.Find<IStatusEffects>(out var effects))
             {
                 effects.Remove(handle, EffectRemoveReason.Expired);
             }

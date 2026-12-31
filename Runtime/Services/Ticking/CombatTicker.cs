@@ -14,9 +14,9 @@ namespace CG.CombatFramework
         [Tooltip("How many 'catc-up' ticks we will do in one frame after any sort of delay (like lag)")]
         [SerializeField, Min(1)] private int maxTickStepsPerFrame = 5;
 
-        private readonly HashSet<ITickable> tickables = new();
-        private readonly HashSet<ITickable> pendingAdds = new();
-        private readonly HashSet<ITickable> pendingRemoves = new();
+        private readonly List<ITickable> tickables = new();
+        private readonly Dictionary<ITickable, int> indices = new(ReferenceComparer<ITickable>.Instance);
+        private int removed;
 
         private bool ticking;
         private float accumulator;
@@ -34,24 +34,16 @@ namespace CG.CombatFramework
 
         public void Register(ITickable tickable)
         {
-            if(!ticking)
-            {
-                tickables.Add(tickable);
-                return;
-            }
-            pendingRemoves.Remove(tickable);
-            pendingAdds.Add(tickable);
+            if(tickable == null || !indices.TryAdd(tickable, tickables.Count)) return;
+            tickables.Add(tickable);
         }
 
         public void Unregister(ITickable tickable)
         {
-            if(!ticking)
-            {
-                tickables.Remove(tickable);
-                return;
-            }
-            pendingAdds.Remove(tickable);
-            pendingRemoves.Add(tickable);
+            if(tickable == null || !indices.Remove(tickable, out int index)) return;
+            tickables[index] = null;
+            removed++;
+            if(!ticking) Compact();
         }
 
 
@@ -75,16 +67,18 @@ namespace CG.CombatFramework
         }
 
 
-        private void Step(float deltaTime)
+        internal void Step(float deltaTime)
         {
             using var sample = CombatProfiler.Tick.Auto();
 
             ticking = true;
             try
             {
-                foreach(var tickable in tickables)
+                int count = tickables.Count;
+                for(int i = 0; i < count; i++)
                 {
-                    if(pendingRemoves.Count > 0 && pendingRemoves.Contains(tickable)) continue;
+                    var tickable = tickables[i];
+                    if(tickable == null) continue;
                     try {
                         tickable.Tick(deltaTime);
                     }
@@ -97,18 +91,27 @@ namespace CG.CombatFramework
             finally
             {
                 ticking = false;
-                foreach(var pendingRemove in pendingRemoves)
-                {
-                    tickables.Remove(pendingRemove);
-                }
-                foreach(var pendingAdd in pendingAdds)
-                {
-                    if(!tickables.Contains(pendingAdd)) tickables.Add(pendingAdd);
-                }
-
-                pendingAdds.Clear();
-                pendingRemoves.Clear();
+                Compact();
             }
+        }
+
+        private void Compact()
+        {
+            if(removed == 0 || removed * 4 < tickables.Count) return;
+            int kept = 0;
+            for(int i = 0; i < tickables.Count; i++)
+            {
+                var tickable = tickables[i];
+                if(tickable == null) continue;
+                if(kept != i)
+                {
+                    tickables[kept] = tickable;
+                    indices[tickable] = kept;
+                }
+                kept++;
+            }
+            tickables.RemoveRange(kept, tickables.Count - kept);
+            removed = 0;
         }
     }
 }

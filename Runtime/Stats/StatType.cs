@@ -6,6 +6,11 @@ namespace CG.CombatFramework
     [CreateAssetMenu(fileName = "StatType", menuName = Globals.k_PACKAGE_NAME + "/Types/Stat Type")]
     public sealed class StatType : GameDefinition
     {
+        private static int slotCount;
+        [System.NonSerialized] private int slot;
+
+        internal int Slot => slot != 0 ? slot : slot = ++slotCount;
+
         [Header("Stat Identity")]
         public Sprite Icon;
         public string Description;

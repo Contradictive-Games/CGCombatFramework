@@ -7,7 +7,7 @@ namespace CG.CombatFramework
         public void Process(ref HealCalculation calc)
         {
             if(calc.Amount <= 0f || calc.Request.Has(HealFlags.NoAbsorb)) return;
-            if(!calc.TargetUnit.TryGet<IStatusEffects>(out var effects)) return;
+            if(!calc.TargetUnit.Find<IStatusEffects>(out var effects)) return;
             float absorbed = HealAbsorbExtensions.Absorb(effects, calc.Amount);
             calc.Absorbed += absorbed;
             calc.Amount -= absorbed;

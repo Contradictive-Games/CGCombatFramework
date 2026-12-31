@@ -33,7 +33,7 @@ namespace CG.CombatFramework
 
         void IUnitComponent.Bind()
         {
-            if (!owner.TryGet<IResourceProvider>(out var provider) || !provider.TryGet(healthType, out resource))
+            if (!owner.Find<IResourceProvider>(out var provider) || !provider.TryGet(healthType, out resource))
             {
                 Debug.LogError($"[Unit:HealthComponent] '{owner.DisplayName}' has no '{(healthType ? healthType : "null")}' resource in its profile", this);
                 return;

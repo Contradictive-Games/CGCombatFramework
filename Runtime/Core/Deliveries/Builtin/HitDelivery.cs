@@ -27,13 +27,13 @@ namespace CG.CombatFramework
 
                 var context = ctx.Action;
                 int applied = 0;
-                for(int i = 0; i < hits.Hits.Count && applied < maxTargets; i++)
+                for(int i = 0; i < hits.Count && applied < maxTargets; i++)
                 {
-                    var hit = hits.Hits[i];
-                    var perHit = context.Retarget(hit.Unit, hit.Hit);
-                    if(!filters.All(in perHit)) continue;
+                    ref readonly var hit = ref hits.At(i);
+                    context.Aim(hit.Unit, in hit.Hit);
+                    if(!filters.All(in context)) continue;
 
-                    Actions.ApplyAll(actions, in perHit);
+                    Actions.ApplyAll(actions, in context);
                     applied++;
                 }
             }

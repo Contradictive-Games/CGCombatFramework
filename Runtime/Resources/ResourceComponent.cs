@@ -11,6 +11,7 @@ namespace CG.CombatFramework
         [SerializeField] private UnitStatProfile profile;
 
         private readonly Dictionary<ResourceType, Resource> resources = new(ReferenceComparer<ResourceType>.Instance);
+        private Resource[] bySlot = System.Array.Empty<Resource>();
         private Resource[] ticked = System.Array.Empty<Resource>();
         private bool[] regenWhileDead = System.Array.Empty<bool>();
         private IUnit owner;
@@ -19,13 +20,9 @@ namespace CG.CombatFramework
 
         public bool TryGet(ResourceType type, out IResource resource)
         {
-            if(!(type is null) && resources.TryGetValue(type, out var found))
-            {
-                resource = found;
-                return true;
-            }
-            resource = null;
-            return false;
+            int slot = type is null ? 0 : type.Slot;
+            resource = slot < bySlot.Length ? bySlot[slot] : null;
+            return resource != null;
         }
 
         public void Initialize(IUnit owner)
@@ -39,6 +36,9 @@ namespace CG.CombatFramework
                 if(entry == null || entry.Type == null || resources.ContainsKey(entry.Type)) continue;
                 var resource = entry.CreateRuntime(owner);
                 resources.Add(entry.Type, resource);
+                int slot = entry.Type.Slot;
+                if(slot >= bySlot.Length) System.Array.Resize(ref bySlot, slot + 1);
+                bySlot[slot] = resource;
                 created.Add(resource);
                 whileDead.Add(entry.RegenWhileDead);
             }
@@ -48,7 +48,7 @@ namespace CG.CombatFramework
 
         public void Bind()
         {
-            if(profile == null || !owner.TryGet<IStatProvider>(out var stats)) return;
+            if(profile == null || !owner.Find<IStatProvider>(out var stats)) return;
             foreach(var entry in profile.Resources)
             {
                 if(entry == null || entry.Type == null || entry.Type.MaxStat == null) continue;

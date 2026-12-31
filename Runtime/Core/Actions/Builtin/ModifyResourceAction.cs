@@ -16,7 +16,7 @@ namespace CG.CombatFramework
         public void Apply(in ActionContext ctx)
         {
             var target = ctx.GetUnit(subject);
-            if(target == null || !target.TryGet<IResourceProvider>(out var provider) || !provider.TryGet(resource, out var res)) return;
+            if(target == null || !target.Find<IResourceProvider>(out var provider) || !provider.TryGet(resource, out var res)) return;
 
             float value = amount.Evaluate(in ctx);
             if(value <= 0f) return;

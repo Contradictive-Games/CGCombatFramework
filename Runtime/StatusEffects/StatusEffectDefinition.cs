@@ -44,6 +44,48 @@ namespace CG.CombatFramework
 
         public bool IsPermanent => Duration <= 0f;
 
+        [System.NonSerialized] private IStatusEffectBehavior[] sortedFrom;
+        [System.NonSerialized] private bool modifiesDamage;
+        [System.NonSerialized] private bool empowersAttacks;
+
+        internal bool ModifiesDamage
+        {
+            get
+            {
+                SortBehaviors();
+                return modifiesDamage;
+            }
+        }
+
+        internal bool EmpowersAttacks
+        {
+            get
+            {
+                SortBehaviors();
+                return empowersAttacks;
+            }
+        }
+
+        protected override void OnValidate()
+        {
+            base.OnValidate();
+            sortedFrom = null;
+        }
+
+        private void SortBehaviors()
+        {
+            if(ReferenceEquals(sortedFrom, Behaviors) && Behaviors != null) return;
+            sortedFrom = Behaviors;
+            modifiesDamage = false;
+            empowersAttacks = false;
+            if(Behaviors == null) return;
+            for(int i = 0; i < Behaviors.Length; i++)
+            {
+                if(Behaviors[i] is DamageModifierBehavior) modifiesDamage = true;
+                else if(Behaviors[i] is EmpowerNextBehavior) empowersAttacks = true;
+            }
+        }
+
         public bool HasCategory(CombatTag category)
         {
             if(category == null || Categories == null || Categories.Length == 0) return false;

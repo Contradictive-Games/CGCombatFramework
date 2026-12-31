@@ -12,6 +12,7 @@ namespace CG.CombatFramework
 
         private static readonly List<CombatTag> buffer = new();
         private static int hierarchyVersion;
+        private static int slotCount;
 
         [Header("Tag Settings")]
         [SerializeField, FormerlySerializedAs("Parent")]
@@ -19,6 +20,9 @@ namespace CG.CombatFramework
 
         private CombatTag[] lineage;
         private int lineageVersion = -1;
+        [System.NonSerialized] private int slot;
+
+        internal int Slot => slot != 0 ? slot : slot = ++slotCount;
 
         public CombatTag Parent
         {

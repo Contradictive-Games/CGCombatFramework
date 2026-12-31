@@ -79,9 +79,11 @@ namespace CG.CombatFramework.Editor
     {
         private readonly IFireModeState mode;
         private readonly IGateState[] gates;
+        private readonly CombatTag[] loadoutBlockedBy;
 
-        public SimulatedAbility(AbilityDefinition definition, IUnit owner)
+        public SimulatedAbility(AbilityDefinition definition, IUnit owner, CombatTag[] loadoutBlockedBy = null)
         {
+            this.loadoutBlockedBy = loadoutBlockedBy;
             Definition = definition;
             Owner = owner;
             mode = (definition.Mode ?? new SemiAutoFire()).CreateState();
@@ -111,6 +113,11 @@ namespace CG.CombatFramework.Editor
 
         public bool Blocked(out FireBlockReason reason)
         {
+            if(Owner.Tags.HasAny(Definition.BlockedBy) || Owner.Tags.HasAny(loadoutBlockedBy))
+            {
+                reason = FireBlockReason.Blocked;
+                return true;
+            }
             for(int i = 0; i < gates.Length; i++)
             {
                 if(gates[i].IsReady(out reason)) continue;
@@ -188,7 +195,7 @@ namespace CG.CombatFramework.Editor
         {
             var owner = pipeline.Attacker;
             owner.Resources.Reset();
-            var control = new SimulatedAbility(ability, owner);
+            var control = new SimulatedAbility(ability, owner, UnitLibrary.BlockedByOf(settings.Attacker.Unit));
             var reloadable = control.Gates.OfType<IReloadable>().FirstOrDefault();
             if(reloadable != null) report.Magazine = reloadable.Capacity;
 
@@ -380,6 +387,7 @@ namespace CG.CombatFramework.Editor
             {
                 case FireBlockReason.NotEnoughResource: return "the resource cost";
                 case FireBlockReason.NoAmmo: return "running out of ammo";
+                case FireBlockReason.Blocked: return "a tag in Blocked By";
                 case FireBlockReason.NoCharges: return "running out of charges";
                 default: return UnityEditor.ObjectNames.NicifyVariableName(reason.ToString()).ToLowerInvariant();
             }

@@ -65,6 +65,11 @@ namespace CG.CombatFramework
                 if(channeling) End(control, FiringEndReason.Cancelled);
             }
 
+            public void Interrupt(IFireControl control)
+            {
+                if(channeling) End(control, FiringEndReason.Interrupted);
+            }
+
             public void Tick(IFireControl control, float deltaTime)
             {
                 if(!channeling) return;

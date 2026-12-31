@@ -30,6 +30,30 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test]
+        public void KeepsAnEmpoweredAttackInFlight()
+        {
+            var pipeline = world.Assets.Make<HealthPipeline>();
+            pipeline.DamageSteps = new IDamageStep[] { new StatusModifierStep() };
+            var enemy = world.Spawn(world.CreateTemplate("Piped Enemy", faction: world.Enemies, pipeline: pipeline), new Vector3(0f, 0f, 5f));
+            world.SyncPhysics();
+            var empower = world.Assets.Effect("Empower", behaviors: TestRecipes.Configure(new EmpowerNextBehavior(), ("multiplier", 2f)));
+            player.TryGet<IStatusEffects>(out var effects);
+            effects.Apply(empower, player);
+            var definition = world.Assets.Make<AbilityDefinition>();
+            definition.Deliveries = new IDelivery[] { TestRecipes.Shoot(world.CreateProjectileTemplate(), speed: 20f, Hurt(10f)) };
+            var ability = new Ability(definition, player);
+
+            ability.Press();
+            Assert.IsFalse(effects.Has(empower));
+            Assert.AreEqual(100f, Health(enemy), 0.01f);
+            world.Ticks.Run(0.5f, 1f / 60f);
+            Assert.AreEqual(80f, Health(enemy), 0.01f);
+            ability.Press();
+            world.Ticks.Run(0.5f, 1f / 60f);
+            Assert.AreEqual(70f, Health(enemy), 0.01f);
+        }
+
+        [Test]
         public void HitsTheNearestUnitFirst() // regression: Projectile.Tick sorts its hits
         {
             var far = Enemy(5f);

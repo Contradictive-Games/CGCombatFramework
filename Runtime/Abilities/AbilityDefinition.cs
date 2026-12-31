@@ -17,6 +17,8 @@ namespace CG.CombatFramework
         [SerializeReference, SelectType] public IFireMode Mode = new SemiAutoFire();
         [SerializeReference, SelectType] public IFireGate[] Gates = System.Array.Empty<IFireGate>();
         [FormerlySerializedAs("Emissions"), SerializeReference, SelectType] public IDelivery[] Deliveries = System.Array.Empty<IDelivery>();
+        [Tooltip("Can't fire while the unit has any of these tags or their children, and a charge, channel or burst in progress is interrupted")]
+        public CombatTag[] BlockedBy = System.Array.Empty<CombatTag>();
 
         [Header("While equipped")]
         [Tooltip("Stat modifiers unit has while this is in a loadout slot")]

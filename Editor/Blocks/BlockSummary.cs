@@ -57,7 +57,7 @@ namespace CG.CombatFramework.Editor
             { typeof(ModifyResourceAction), "{amount} · {resource} · {drain?} · {subject?}" },
             { typeof(SpawnUnitAction), "{prefab}" },
             { typeof(AddAmmoAction), "+{amount} · {slot}" },
-            { typeof(ReduceCooldownAction), "{seconds}s · {finish?} · {slot}" },
+            { typeof(ReduceCooldownAction), "{seconds}s · {finish?} · {pick?} · {slot}" },
             { typeof(ConditionalAction), "{conditions} conditions · {then} then · {otherwise?} else" },
             { typeof(DelayAction), "{delay}s · {actions} actions" },
             { typeof(DeliverAction), "{deliverFrom} · {deliveries} deliveries" },
@@ -98,6 +98,7 @@ namespace CG.CombatFramework.Editor
             { typeof(MinimumDamageStep), "{minimum} · {minimumShare?:%} of hit" },
             { typeof(ShieldAbsorbStep), "{shield} · {absorbShare:%}" },
             { typeof(StatusModifierStep), "" },
+            { typeof(DeathSaveStep), "" },
 
             { typeof(HealAbsorbStep), "" },
             { typeof(StatMultiplierStep), "{sourceStat} · {targetStat}" },
@@ -110,6 +111,7 @@ namespace CG.CombatFramework.Editor
 
             { typeof(ActionsBehavior), "{when} · {actions} actions" },
             { typeof(DamageModifierBehavior), "{side} x{multiplier} · {against} · {conditions?} conditions" },
+            { typeof(DeathSaveBehavior), "to {healTo:%} · {cooldown?}s cooldown · {actions?} actions" },
             { typeof(EmpowerNextBehavior), "x{multiplier} · {forceCrit?} · {flags?} · {abilities?} abilities · {onHit?} on hit" },
             { typeof(HealAbsorbBehavior), "{amount}" },
             { typeof(StatModifiersBehavior), "{modifiers} modifiers" },

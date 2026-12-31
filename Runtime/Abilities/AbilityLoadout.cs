@@ -17,10 +17,13 @@ namespace CG.CombatFramework
         }
 
         [SerializeField] private SlotEntry[] startingLoadout = System.Array.Empty<SlotEntry>();
+        [SerializeField, Tooltip("Tags that block every ability in this loadout, on top of each ability's own Blocked By. Stuns go here, silences usually go on the abilities")]
+        private CombatTag[] blockedBy = System.Array.Empty<CombatTag>();
 
         private readonly Dictionary<AbilitySlot, Ability> equipped = new(ReferenceComparer<AbilitySlot>.Instance);
-        private readonly List<Ability> tickBuffer = new();
+        private readonly ListenerList<Ability> ticked = new();
         private readonly List<AbilitySlot> slotBuffer = new();
+        private GameEventHandler<TagAddedEvent> tagAdded;
         private IUnit owner;
 
         public IReadOnlyDictionary<AbilitySlot, Ability> Equipped => equipped;
@@ -28,6 +31,10 @@ namespace CG.CombatFramework
 
 #region IUnitComponent
         void IUnitComponent.Initialize(IUnit owner) => this.owner = owner;
+
+        void IUnitComponent.Bind() => owner.Events.Subscribe(tagAdded ??= OnTagAdded);
+
+        void IUnitComponent.Unbind() => owner.Events.Unsubscribe(tagAdded);
 
         void IUnitComponent.OnSpawned(in SpawnData data)
         {
@@ -72,8 +79,9 @@ namespace CG.CombatFramework
             Unequip(slot);
             if(definition == null) return null;
 
-            var ability = new Ability(definition, owner);
+            var ability = new Ability(definition, owner) { LoadoutBlockedBy = blockedBy };
             equipped.Add(slot, ability);
+            ticked.Add(ability);
             AddModifiers(ability);
             GameEvents.Raise(owner, new AbilityEquippedEvent(owner, slot, ability));
             return ability;
@@ -82,6 +90,7 @@ namespace CG.CombatFramework
         public void Unequip(AbilitySlot slot)
         {
             if(slot == null || !equipped.Remove(slot, out var ability)) return;
+            ticked.Remove(ability);
             ability.Cancel();
             RemoveModifiers(ability);
             GameEvents.Raise(owner, new AbilityUnequippedEvent(owner, slot, ability));
@@ -142,14 +151,19 @@ namespace CG.CombatFramework
         {
             using var sample = CombatProfiler.Abilities.Auto();
 
-            tickBuffer.Clear();
-            foreach(var ability in equipped.Values)
+            var abilities = ticked.Items;
+            for(int i = 0; i < abilities.Length; i++)
             {
-                tickBuffer.Add(ability);
+                abilities[i].Tick(deltaTime);
             }
-            for(int i = 0; i < tickBuffer.Count; i++)
+        }
+
+        private void OnTagAdded(in TagAddedEvent evt)
+        {
+            var abilities = ticked.Items;
+            for(int i = 0; i < abilities.Length; i++)
             {
-                tickBuffer[i].Tick(deltaTime);
+                abilities[i].InterruptIfBlocked();
             }
         }
 

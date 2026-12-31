@@ -7,6 +7,7 @@ namespace CG.CombatFramework
     {
         private readonly IFireModeState mode;
         private readonly IGateState[] gates;
+        private FiringPhase announced;
         private float phaseElapsed;
         private bool charged;
         private EmpowerNextBehavior empower;
@@ -17,7 +18,10 @@ namespace CG.CombatFramework
         public FiringPhase Phase => mode.Phase;
         public float Progress01 => mode.Progress01;
         public bool IsReady => CheckReady(false);
+        public bool IsBlocked => HasAnyTag(Definition.BlockedBy) || HasAnyTag(LoadoutBlockedBy);
         public IReadOnlyList<IGateState> Gates => gates;
+
+        internal CombatTag[] LoadoutBlockedBy { get; set; }
 
 
         public Ability(AbilityDefinition definition, IUnit owner)
@@ -43,24 +47,34 @@ namespace CG.CombatFramework
         public void Press()
         {
             if (CombatServices.IsPaused || !Owner.IsAlive) return;
-            var before = mode.Phase;
-            if(before == FiringPhase.Idle) empowerTaken = false;
+            if(mode.Phase == FiringPhase.Idle) empowerTaken = false;
             mode.Press(this);
-            AfterMode(before);
+            AfterMode();
+            InterruptIfBlocked();
         }
 
         public void Release()
         {
-            var before = mode.Phase;
             mode.Release(this);
-            AfterMode(before);
+            AfterMode();
         }
 
         public void Cancel()
         {
-            var before = mode.Phase;
             mode.Cancel(this);
-            AfterMode(before);
+            AfterMode();
+        }
+
+        public void Interrupt()
+        {
+            if(mode.Phase == FiringPhase.Idle) return;
+            mode.Interrupt(this);
+            AfterMode(true);
+        }
+
+        internal void InterruptIfBlocked()
+        {
+            if(mode.Phase is FiringPhase.Charging or FiringPhase.Channeling or FiringPhase.Bursting && IsBlocked) Interrupt();
         }
 
         public void Tick(float deltaTime)
@@ -69,10 +83,9 @@ namespace CG.CombatFramework
             {
                 gates[i].Tick(deltaTime);
             }
-            var before = mode.Phase;
-            if (before != FiringPhase.Idle) phaseElapsed += deltaTime;
+            if (mode.Phase != FiringPhase.Idle) phaseElapsed += deltaTime;
             mode.Tick(this, deltaTime);
-            AfterMode(before);
+            AfterMode();
 
             if (charged || mode.Phase != FiringPhase.Charging || mode.Progress01 < 1f) return;
             charged = true;
@@ -94,6 +107,7 @@ namespace CG.CombatFramework
             var reason = FireBlockReason.None;
             if (CombatServices.IsPaused) reason = FireBlockReason.Paused;
             else if (!Owner.IsAlive) reason = FireBlockReason.Dead;
+            else if (IsBlocked) reason = FireBlockReason.Blocked;
             else
             {
                 for (int i = 0; i < gates.Length; i++)
@@ -162,11 +176,15 @@ namespace CG.CombatFramework
             return false;
         }
 
-        private void AfterMode(FiringPhase before)
+        private bool HasAnyTag(CombatTag[] tags) => tags != null && tags.Length > 0 && Owner.Tags.HasAny(tags);
+
+        private void AfterMode(bool interrupted = false)
         {
+            var before = announced;
             var current = mode.Phase;
             if (current == before) return;
-            var reason = before != FiringPhase.Idle ? mode.EndReason : FiringEndReason.None;
+            announced = current;
+            var reason = before == FiringPhase.Idle ? FiringEndReason.None : interrupted ? FiringEndReason.Interrupted : mode.EndReason;
             float elapsed = phaseElapsed;
             phaseElapsed = 0f;
             charged = false;

@@ -23,9 +23,16 @@
 - Empower Next Attack status effect behavior, which makes the next attack hit harder, crit, ignore defenses or run extra actions. A whole burst or channel uses one stack
 - Empowered Attack effect template
 - `ActionContext.Empower`, for custom damage steps and actions
+- Blocked By tags on abilities and on the Ability Loadout. While the unit has one, the abilities can't fire (`FireBlockReason.Blocked`), and a charge, channel or burst in progress is interrupted
+- `Ability.Interrupt()`, `Ability.IsBlocked` and an optional `IFireModeState.Interrupt`. Custom fire modes without it are cancelled
+- Death Save status effect behavior and damage step, for cheat death effects. A hit that would kill sets health to a share of max instead and runs actions
+- Cheat Death effect template, and Combat Doctor finds pipelines without a Death Save step
+- Pick and Pool on the Reduce Cooldown action, to shorten or finish one random cooldown
 - `IStatusEffects.RemoveStacks`. Custom `IStatusEffects` types keep working, but remove the whole effect until they implement it
 
 ### Changed
+- An ability stopped by its own shot raises one `FiringPhaseChangedEvent` instead of two
+- The Standard pipeline template ends with a Death Save step
 - **Breaking** `DamagePipeline` is now `HealthPipeline`, with `DamageSteps` (was `Steps`) and `HealSteps`. Saved assets upgrade by themselves
 - `HealReceivedEvent` and `HealDealtEvent` are also raised with 0 healed when a heal is blocked or fully absorbed. On Healed only reacts to heals that restored health
 - `DamageCalculation` keeps its values in a shared `HealthCalculation`. Steps that use `calc.Amount` and the other properties work as before

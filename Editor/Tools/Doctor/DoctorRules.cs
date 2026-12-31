@@ -122,9 +122,10 @@ namespace CG.CombatFramework.Editor
             new DoctorRule("modifiers", "Stat modifiers", "Stat modifier definitions with no target stat.", true, Modifiers),
             new DoctorRule("resistances", "Unused resistances", "Damage types whose resistance stat no stat profile has.", true, Resistances),
             new DoctorRule("units", "Units", "The Combat Studio's unit checks for every unit prefab.", true, Units),
-            new DoctorRule("pipeline-order", "Pipeline order tips", "Minimum Damage placed before other steps that lower damage.", false, PipelineOrder),
+            new DoctorRule("pipeline-order", "Pipeline order tips", "Minimum Damage placed before other steps that lower damage, or Death Save placed before other steps.", false, PipelineOrder),
             new DoctorRule("heal-absorb", "Heal absorb steps", "Health pipelines without a Heal Absorb step when a status effect absorbs healing.", true, HealAbsorb),
-            new DoctorRule("status-modifiers", "Status modifier steps", "Health pipelines without a Status Modifiers step when a status effect changes damage.", true, StatusModifiers)
+            new DoctorRule("status-modifiers", "Status modifier steps", "Health pipelines without a Status Modifiers step when a status effect changes damage.", true, StatusModifiers),
+            new DoctorRule("death-saves", "Death save steps", "Health pipelines without a Death Save step when a status effect stops killing hits.", true, DeathSaves)
         };
 
         private static string Name(Object asset) => StudioKinds.NameOf(asset);
@@ -406,6 +407,8 @@ namespace CG.CombatFramework.Editor
             foreach(var pipeline in scan.All<HealthPipeline>())
             {
                 var steps = pipeline.DamageSteps ?? Array.Empty<IDamageStep>();
+                int save = Array.FindIndex(steps, s => s is DeathSaveStep);
+                if(save >= 0 && save < steps.Length - 1) into.Add(new Finding(rule, Severity.Info, pipeline, $"DamageSteps.Array.data[{save}]", $"Damage Steps {save + 1}", "Death Save isn't the last step, so it judges a hit before its final damage is known"));
                 int minimum = Array.FindIndex(steps, s => s is MinimumDamageStep);
                 if(minimum < 0) continue;
                 for(int i = minimum + 1; i < steps.Length; i++)
@@ -425,6 +428,11 @@ namespace CG.CombatFramework.Editor
         private static void StatusModifiers(DoctorRule rule, DoctorScan scan, List<Finding> into)
         {
             MissingStep(rule, scan, into, b => b is DamageModifierBehavior || (b is EmpowerNextBehavior empower && empower.Multiplier != 1f), p => p.DamageSteps, s => s is StatusModifierStep, "No Status Modifiers step, so hits ignore effects like");
+        }
+
+        private static void DeathSaves(DoctorRule rule, DoctorScan scan, List<Finding> into)
+        {
+            MissingStep(rule, scan, into, b => b is DeathSaveBehavior, p => p.DamageSteps, s => s is DeathSaveStep, "No Death Save step, so killing hits ignore effects like");
         }
 
         private static void MissingStep(DoctorRule rule, DoctorScan scan, List<Finding> into, Func<IStatusEffectBehavior, bool> needs, Func<HealthPipeline, object[]> stepsOf, Func<object, bool> matches, string message)

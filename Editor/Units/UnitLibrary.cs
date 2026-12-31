@@ -141,6 +141,7 @@ namespace CG.CombatFramework.Editor
 
         public static Faction FactionOf(GameObject prefab) => prefab == null ? null : Read<Faction>(prefab.GetComponent<Unit>(), "faction");
         public static CombatTag[] TagsOf(GameObject prefab) => prefab == null ? Array.Empty<CombatTag>() : ReadArray<CombatTag>(prefab.GetComponent<Unit>(), "startingTags");
+        public static CombatTag[] BlockedByOf(GameObject prefab) => prefab == null ? Array.Empty<CombatTag>() : ReadArray<CombatTag>(prefab.GetComponent<AbilityLoadout>(), "blockedBy");
         public static HealthPipeline PipelineOf(GameObject prefab) => prefab == null ? null : Read<HealthPipeline>(prefab.GetComponent<HealthComponent>(), "pipeline");
         public static HealthPipeline HealOverrideOf(GameObject prefab) => prefab == null ? null : Read<HealthPipeline>(prefab.GetComponent<HealthComponent>(), "healPipeline");
 

@@ -256,6 +256,53 @@ namespace CG.CombatFramework.Tests
         }
 
         [Test]
+        public void DeathSave_KeepsAUnitAlive_WithNoKillCredit()
+        {
+            var pipeline = world.Assets.Make<HealthPipeline>();
+            pipeline.DamageSteps = new IDamageStep[] { new DeathSaveStep() };
+            var save = world.Assets.Effect("Save", duration: 0f, behaviors: TestRecipes.Configure(new DeathSaveBehavior(), ("cooldown", 40f)));
+            var attacker = world.Spawn(world.CreateTemplate());
+            var unit = world.Spawn(world.CreateTemplate(pipeline: pipeline), startingEffects: new[] { save });
+            int kills = 0;
+            attacker.Events.Subscribe<KilledUnitEvent>((in KilledUnitEvent evt) => kills++);
+
+            Get<IHealth>(unit).ApplyDamage(Hit(attacker, unit, 500f));
+            Assert.IsTrue(unit.IsAlive);
+            Assert.AreEqual(10f, TestWorld.HealthOf(unit), 0.001f);
+            Assert.AreEqual(0, kills);
+            Assert.IsTrue(Get<IStatusEffects>(unit).Has(save));
+
+            Get<IHealth>(unit).ApplyDamage(Hit(attacker, unit, 500f));
+            Assert.IsFalse(unit.IsAlive);
+            Assert.AreEqual(1, kills);
+        }
+
+        [Test]
+        public void AStunEffect_InterruptsAChannel_ForAsLongAsItLasts()
+        {
+            var stunned = world.Assets.Tag("Stunned");
+            var stun = world.Assets.Effect("Stun", duration: 1f);
+            stun.GrantedTags = new[] { stunned };
+            var template = world.CreateTemplate();
+            TestAssets.Set(template.gameObject.AddComponent<AbilityLoadout>(), "blockedBy", new[] { stunned });
+            var unit = world.Spawn(template);
+            var loadout = Get<AbilityLoadout>(unit);
+            var definition = world.Assets.Make<AbilityDefinition>();
+            definition.Mode = TestRecipes.Channel(maxDuration: 0f);
+            definition.Deliveries = new IDelivery[] { new CountingDelivery() };
+            var ability = loadout.Equip(world.Assets.Make<AbilitySlot>(), definition);
+
+            ability.Press();
+            Get<IStatusEffects>(unit).Apply(stun, unit);
+            Assert.AreEqual(FiringPhase.Idle, ability.Phase);
+            ability.Press();
+            Assert.AreEqual(FiringPhase.Idle, ability.Phase);
+            world.Ticks.Step(1.1f);
+            ability.Press();
+            Assert.AreEqual(FiringPhase.Channeling, ability.Phase);
+        }
+
+        [Test]
         public void HealAbsorb_IsRaisedWithTheHeal_AndOnHealedIgnoresIt()
         {
             var absorbed = world.Assets.Effect("Wound", duration: 10f, behaviors: TestRecipes.Configure(new HealAbsorbBehavior(), ("amount", new ScalableValue(30f))));

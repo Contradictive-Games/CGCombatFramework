@@ -284,6 +284,84 @@ namespace CG.CombatFramework.Tests
             Assert.IsTrue(ability.IsReady);
         }
 
+        private Ability[] EquipThree(out AbilitySlot[] slots, params IFireGate[] gates)
+        {
+            var loadout = owner.AddUnitComponent<AbilityLoadout>();
+            var abilities = new Ability[3];
+            slots = new AbilitySlot[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var definition = assets.Make<AbilityDefinition>();
+                definition.Gates = gates;
+                definition.Deliveries = new IDelivery[] { new CountingDelivery() };
+                slots[i] = assets.Make<AbilitySlot>();
+                abilities[i] = loadout.Equip(slots[i], definition);
+            }
+            return abilities;
+        }
+
+        private static ReduceCooldownAction RandomReset(params (string field, object value)[] fields) =>
+            TestRecipes.Configure(TestRecipes.Configure(new ReduceCooldownAction(), ("finish", true), ("pick", CooldownPick.RandomCooling)), fields);
+
+        private static ActionContext SelfWith(IUnit unit, IGameRandom random) => new(unit, null, unit, random: random);
+
+        [Test]
+        public void ReduceCooldown_Random_PicksOneThatIsCooling()
+        {
+            var abilities = EquipThree(out _, TestRecipes.Cooldown(10f));
+            abilities[1].Press();
+            abilities[2].Press();
+            RandomReset().Apply(SelfWith(owner, new SeededGameRandom(3)));
+            Assert.AreEqual(1, (abilities[1].IsReady ? 1 : 0) + (abilities[2].IsReady ? 1 : 0));
+            RandomReset().Apply(SelfWith(owner, new SeededGameRandom(3)));
+            Assert.IsTrue(abilities[1].IsReady && abilities[2].IsReady);
+            Assert.DoesNotThrow(() => RandomReset().Apply(SelfWith(owner, new SeededGameRandom(3))));
+        }
+
+        [Test]
+        public void ReduceCooldown_Random_ReachesEveryCoolingAbility()
+        {
+            var abilities = EquipThree(out _, TestRecipes.Cooldown(10f));
+            var random = new SeededGameRandom(7);
+            var hits = new int[3];
+            for (int i = 0; i < 300; i++)
+            {
+                foreach (var ability in abilities) ability.Press();
+                RandomReset().Apply(SelfWith(owner, random));
+                for (int j = 0; j < 3; j++)
+                {
+                    if (abilities[j].IsReady) hits[j]++;
+                    abilities[j].Tick(10f);
+                }
+            }
+            Assert.AreEqual(300, hits[0] + hits[1] + hits[2]);
+            foreach (int count in hits) Assert.Greater(count, 60);
+        }
+
+        [Test]
+        public void ReduceCooldown_Random_StaysInItsPool()
+        {
+            var abilities = EquipThree(out var slots, TestRecipes.Cooldown(10f));
+            foreach (var ability in abilities) ability.Press();
+            var action = RandomReset(("pool", new[] { slots[2], null }));
+            action.Apply(SelfWith(owner, new SeededGameRandom(1)));
+            Assert.IsTrue(abilities[2].IsReady);
+            action.Apply(SelfWith(owner, new SeededGameRandom(1)));
+            Assert.IsFalse(abilities[0].IsReady || abilities[1].IsReady);
+        }
+
+        [Test]
+        public void ReduceCooldown_Random_CountsMissingCharges_OnlyWhenRefunding()
+        {
+            var abilities = EquipThree(out _, TestRecipes.Charges(2, 10f));
+            abilities[1].Press();
+            Assert.IsTrue(abilities[1].TryGetGate<IChargeCounter>(out var charges));
+            RandomReset().Apply(SelfWith(owner, null));
+            Assert.AreEqual(1, charges.Charges);
+            RandomReset(("refundCharges", 1)).Apply(SelfWith(owner, null));
+            Assert.AreEqual(2, charges.Charges);
+        }
+
         [Test]
         public void AddAmmo_AddsThenFills()
         {

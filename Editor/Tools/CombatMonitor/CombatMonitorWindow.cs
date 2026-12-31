@@ -800,7 +800,8 @@ namespace CG.CombatFramework.Editor
                         break;
                 }
             }
-            if(!ability.IsReady) parts.Add("not ready");
+            if(ability.IsBlocked) parts.Add("blocked by a tag");
+            else if(!ability.IsReady) parts.Add("not ready");
             return string.Join(" · ", parts);
         }
 

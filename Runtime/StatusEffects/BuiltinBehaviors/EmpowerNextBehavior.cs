@@ -4,7 +4,7 @@ using UnityEngine;
 namespace CG.CombatFramework
 {
     [Serializable, TypeMenu("Empower Next Attack")]
-    [BlockInfo("The host's next attack hits is empowered, then one stack is used. A whole burst/channel counts as one stack and every unit that is hit gets the bonus. The multiplier needs a Status Modifier step in the pipeline.",
+    [BlockInfo("The host's next attack is empowered, then one stack is used. A whole burst/channel counts as one stack and every unit that is hit gets the bonus. The multiplier needs a Status Modifier step in the pipeline.",
     Example = "Ambush: next attack within 5s deals double damage and always crits")]
     public sealed class EmpowerNextBehavior : IStatusEffectBehavior
     {

@@ -255,6 +255,22 @@ namespace CG.CombatFramework.Tests
             Assert.That(() => action.Apply(in ctx), Is.Not.AllocatingGCMemory());
         }
 
+        [Test]
+        public void RandomCooldown_MakesNoGarbage()
+        {
+            var loadout = host.AddUnitComponent<AbilityLoadout>();
+            for (int i = 0; i < 3; i++)
+            {
+                var definition = assets.Make<AbilityDefinition>();
+                definition.Gates = new IFireGate[] { TestRecipes.Cooldown(100f) };
+                loadout.Equip(assets.Make<AbilitySlot>(), definition).Press();
+            }
+            var action = TestRecipes.Configure(new ReduceCooldownAction(), ("pick", CooldownPick.RandomCooling));
+            var ctx = new ActionContext(host, null, host);
+            action.Apply(in ctx);
+            Assert.That(() => action.Apply(in ctx), Is.Not.AllocatingGCMemory());
+        }
+
         private void Wear<T>(T trigger, params (string field, object value)[] settings) where T : class, IStatusEffectBehavior
         {
             TestRecipes.Configure(trigger, settings);

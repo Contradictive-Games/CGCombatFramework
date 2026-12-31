@@ -14,6 +14,7 @@ namespace CG.CombatFramework
         public void Press(IFireControl control);
         public void Release(IFireControl control){}
         public void Cancel(IFireControl control){}
+        public void Interrupt(IFireControl control) => Cancel(control);
         public void Tick(IFireControl control, float deltaTime){}
     }
 }

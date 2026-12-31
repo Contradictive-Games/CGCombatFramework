@@ -19,6 +19,7 @@ namespace CG.CombatFramework
         NoAmmo,
         Reloading,
         NotEnoughResource,
-        Condition
+        Condition,
+        Blocked
     }
 }

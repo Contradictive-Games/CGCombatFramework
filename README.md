@@ -12,7 +12,7 @@ Build weapons, abilities, and status effects in the inspector.
 ## Highlights
 
 - **Everything is built in the inspector.** Build anything with a variety of combinations to suit whatever you need.
-- **Many built-in building blocks.** 18 actions, 7 targeting types, 14 conditions, 9 value scalers, 9 damage steps, 1 heal step, 4 steps that work on both, 5 firing modes, 5 resource regen rules, multiple status effects and triggers.
+- **Many built-in building blocks.** 18 actions, 7 targeting types, 14 conditions, 9 value scalers, 10 damage steps, 1 heal step, 4 steps that work on both, 5 firing modes, 5 resource regen rules, multiple status effects and triggers.
 - **Easy to add custom types.** Implement one interface and add a single attribute to be able to choose your custom types in the inspector.
 - **Zero garbage on hot paths.** Per frame, enforced by allocation tests that fail the test run.
 - **Many automated tests.** EditMode tests, PlayMode tests, and performance suites.
@@ -142,7 +142,13 @@ A **Heal Absorb** status effect soaks up healing until it runs out. It needs a H
 
 A **Damage Modifier** status effect changes the damage its host takes or deals, like a mark or a damage buff. It needs a `StatusModifierStep` in the damage list of every pipeline, before Critical Strike.
 
-An **Empower Next Attack** status effect gives its bonus to the host's next ability and uses up one stack, hit or miss. A whole burst or channel counts as one attack, and projectiles keep the bonus in flight. The multiplier needs the same `StatusModifierStep`, and Force Crit needs a `CriticalStrikeStep`.
+An **Empower Next Attack** status effect gives its bonus to the host's next ability and uses up one stack, hit or miss. A whole burst or channel counts as one attack, and projectiles keep the bonus in flight. The multiplier needs the same `StatusModifierStep`, and Force Crit needs a `CritStrikeStep`.
+
+A **Death Save** status effect stops a hit that would kill its host, sets health to a share of max and runs its actions. The effect stays and can save again after its cooldown. It needs a `DeathSaveStep` as the last damage step. Kill actions skip the pipeline, so they can't be saved from.
+
+### Crowd Control
+
+A stun or silence is a status effect that grants a tag. List the tag in **Blocked By** on the Ability Loadout to block every ability, or on an ability to block only that one. Child tags count too. While the unit has the tag, the abilities can't fire, and a charge, channel or burst in progress ends as `Interrupted`. A channel that pays On End still pays. Held full auto pauses and carries on when the tag is gone.
 
 ### Status Effects and Triggers
 

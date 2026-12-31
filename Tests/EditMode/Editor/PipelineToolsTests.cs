@@ -156,10 +156,53 @@ MonoBehaviour:
         }
 
         [Test]
+        public void EffectTimeline_SavesTheHostFromDeath()
+        {
+            var pipeline = assets.Make<HealthPipeline>();
+            pipeline.DamageSteps = new IDamageStep[] { new DeathSaveStep() };
+            var health = assets.Make<ResourceType>("Health");
+            var save = assets.Effect("Save", duration: 0f, behaviors: TestRecipes.Configure(new DeathSaveBehavior(), ("healTo", 0.5f), ("cooldown", 1.5f)));
+            var settings = new EffectLabSettings
+            {
+                Effect = save, Duration = 1.5f, Pipeline = pipeline, IncomingEvery = 1f, IncomingDamage = 500f,
+                Host = new SandboxSetup { Resources = new[] { new ResourceValue { Resource = health, Current = 100f } } }
+            };
+            var saved = new EffectSimulator().Run(settings);
+            Assert.IsFalse(saved.HostDied);
+            Assert.AreEqual(50f, saved.Health[saved.Health.Count - 1].y, 0.01f);
+            settings.Duration = 2.5f;
+            Assert.IsTrue(new EffectSimulator().Run(settings).HostDied);
+        }
+
+        [Test]
+        public void Doctor_WarnsWhenDeathSaveIsNotLast()
+        {
+            var pipeline = UnityEngine.ScriptableObject.CreateInstance<HealthPipeline>();
+            pipeline.DamageSteps = new IDamageStep[] { new DeathSaveStep(), new ArmorStep() };
+            AssetDatabase.CreateAsset(pipeline, $"{k_Folder}/Early.asset");
+            Assert.IsTrue(Findings("pipeline-order").Contains(pipeline));
+        }
+
+        [Test]
+        public void AbilityLab_ReportsAbilitiesBlockedByATag()
+        {
+            var stunned = assets.Tag("Stunned");
+            var ability = assets.Make<AbilityDefinition>();
+            ability.BlockedBy = new[] { stunned };
+            using var simulator = new AbilitySimulator();
+            var settings = new FireLabSettings { Ability = ability, Duration = 1f, Attacker = new SandboxSetup { Tags = new[] { stunned } } };
+            var report = simulator.Run(settings, ability);
+            Assert.AreEqual(0, report.Shots.Count);
+            Assert.IsTrue(report.Waiting.ContainsKey(FireBlockReason.Blocked));
+            settings.Attacker.Tags = System.Array.Empty<CombatTag>();
+            Assert.Greater(simulator.Run(settings, ability).Shots.Count, 0);
+        }
+
+        [Test]
         public void Doctor_FindsPipelinesWithoutTheStepAnEffectNeeds()
         {
             var mark = UnityEngine.ScriptableObject.CreateInstance<StatusEffectDefinition>();
-            mark.Behaviors = new IStatusEffectBehavior[] { new DamageModifierBehavior(), new HealAbsorbBehavior() };
+            mark.Behaviors = new IStatusEffectBehavior[] { new DamageModifierBehavior(), new HealAbsorbBehavior(), new DeathSaveBehavior() };
             AssetDatabase.CreateAsset(mark, $"{k_Folder}/Mark.asset");
             var bare = UnityEngine.ScriptableObject.CreateInstance<HealthPipeline>();
             AssetDatabase.CreateAsset(bare, $"{k_Folder}/Bare.asset");
@@ -167,12 +210,23 @@ MonoBehaviour:
             StudioTemplates.Pipelines[0].Build(full);
             AssetDatabase.CreateAsset(full, $"{k_Folder}/Full.asset");
 
-            foreach(var id in new[] { "status-modifiers", "heal-absorb" })
+            foreach(var id in new[] { "status-modifiers", "heal-absorb", "death-saves" })
             {
                 var found = Findings(id);
                 Assert.IsTrue(found.Contains(bare), id);
                 Assert.IsFalse(found.Contains(full), id);
             }
+        }
+
+        [Test]
+        public void Doctor_FindsPipelinesWithoutTheStepAnEmpoweredAttackNeeds()
+        {
+            var empower = UnityEngine.ScriptableObject.CreateInstance<StatusEffectDefinition>();
+            StudioTemplates.Effects.First(t => t.Name == "Empowered Attack").Build(empower);
+            AssetDatabase.CreateAsset(empower, $"{k_Folder}/Empower.asset");
+            var bare = UnityEngine.ScriptableObject.CreateInstance<HealthPipeline>();
+            AssetDatabase.CreateAsset(bare, $"{k_Folder}/Bare.asset");
+            Assert.IsTrue(Findings("status-modifiers").Contains(bare));
         }
 
         private static System.Collections.Generic.List<UnityEngine.Object> Findings(string ruleId)
@@ -187,7 +241,8 @@ MonoBehaviour:
         {
             var pipeline = assets.Make<HealthPipeline>();
             StudioTemplates.Pipelines[0].Build(pipeline);
-            Assert.AreEqual(11, pipeline.DamageSteps.Length);
+            Assert.AreEqual(12, pipeline.DamageSteps.Length);
+            Assert.IsInstanceOf<DeathSaveStep>(pipeline.DamageSteps[11]);
             Assert.IsTrue(pipeline.HealSteps.Any(s => s is HealAbsorbStep));
         }
     }

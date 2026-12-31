@@ -68,6 +68,9 @@ namespace CG.CombatFramework.Editor
             new StudioTemplate("Empowered Attack", asset => Effect(asset, 8f, 0f, EffectStackingMode.Refresh, 1,
                 Make<EmpowerNextBehavior>(("multiplier", 1.5f)))),
 
+            new StudioTemplate("Cheat Death", asset => Effect(asset, 0f, 0f, EffectStackingMode.Refresh, 1,
+                Make<DeathSaveBehavior>(("healTo", 0.1f), ("cooldown", 40f)))),
+
             new StudioTemplate("Stat Buff", asset => Effect(asset, 8f, 0f, EffectStackingMode.Refresh, 1,
                 new StatModifiersBehavior())),
 
@@ -102,7 +105,8 @@ namespace CG.CombatFramework.Editor
                 new DamageResistanceStep(),
                 new FlatReductionStep(),
                 new ShieldAbsorbStep(),
-                new MinimumDamageStep())),
+                new MinimumDamageStep(),
+                new DeathSaveStep())),
 
             new StudioTemplate("Arcade", asset => Pipeline(asset, Heals(),
                 new FriendlyFireStep(),

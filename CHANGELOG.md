@@ -18,6 +18,8 @@
 - Pipeline Tester can test heals, Effect Timeline can heal the host, and Combat Doctor finds pipelines without a Heal Absorb step
 - Heal Absorb effect template
 - `IHealth.ApplyHeal(in HealRequest)`. Custom `IHealth` types keep working without it
+- Damage Modifier status effect behavior and Status Modifiers damage step, for marks, buffs, and auras that change damage dealt/taken
+- Mark effect template, and Combat Doctor finds pipelines without a Status Modifiers step
 
 ### Changed
 - **Breaking** `DamagePipeline` is now `HealthPipeline`, with `DamageSteps` (was `Steps`) and `HealSteps`. Saved assets upgrade by themselves

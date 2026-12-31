@@ -97,6 +97,7 @@ namespace CG.CombatFramework.Editor
             { typeof(ImmuneWithTagStep), "{tag}" },
             { typeof(MinimumDamageStep), "{minimum} · {minimumShare?:%} of hit" },
             { typeof(ShieldAbsorbStep), "{shield} · {absorbShare:%}" },
+            { typeof(StatusModifierStep), "" },
 
             { typeof(HealAbsorbStep), "" },
             { typeof(StatMultiplierStep), "{sourceStat} · {targetStat}" },
@@ -108,6 +109,7 @@ namespace CG.CombatFramework.Editor
             { typeof(RampUpRegen), "{startPerSecond}→{fullPerSecond}/s" },
 
             { typeof(ActionsBehavior), "{when} · {actions} actions" },
+            { typeof(DamageModifierBehavior), "{side} x{multiplier} · {against} · {conditions?} conditions" },
             { typeof(HealAbsorbBehavior), "{amount}" },
             { typeof(StatModifiersBehavior), "{modifiers} modifiers" },
             { typeof(WhileBehavior), "{effect} · {conditions} conditions" },

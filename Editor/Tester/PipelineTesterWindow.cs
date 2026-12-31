@@ -483,7 +483,7 @@ namespace CG.CombatFramework.Editor
             if(trace.Absorbed > 0f) notes.Add($"{CombatEditorStyles.Number(trace.Absorbed, decimals)} absorbed");
             if(!trace.Skipped && !trace.Muted && trace.Result != HitResult.Hit && trace.Before > 0f && trace.After <= 0f) notes.Add($"Cancelled: {trace.Result}");
             if(StudioPrefs.Get(k_Rolls, true) && !string.IsNullOrEmpty(trace.Rolls)) notes.Add(trace.Rolls);
-            if(trace.Step is HealAbsorbStep) notes.Add("Absorbs come from status effects. Test those in the Effect Timeline");
+            if(trace.Step is HealAbsorbStep || trace.Step is StatusModifierStep) notes.Add("Reads status effects, which the tester doesn't have. Try it in the Effect Timeline");
             if(trace.Error != null) notes.Add("Error: " + trace.Error);
             if(notes.Count > 0) row.Add(CombatEditorStyles.Text(string.Join(" · ", notes), "cg-trace-row__notes"));
 

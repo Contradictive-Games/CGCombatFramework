@@ -62,6 +62,9 @@ namespace CG.CombatFramework.Editor
             new StudioTemplate("Heal Absorb", asset => Effect(asset, 10f, 0f, EffectStackingMode.Refresh, 1,
                 Make<HealAbsorbBehavior>(("amount", new ScalableValue(50f))))),
 
+            new StudioTemplate("Mark", asset => Effect(asset, 8f, 0f, EffectStackingMode.Refresh, 1,
+                Make<DamageModifierBehavior>(("multiplier", 1.3f), ("against", ModifierAgainst.Applier)))),
+
             new StudioTemplate("Stat Buff", asset => Effect(asset, 8f, 0f, EffectStackingMode.Refresh, 1,
                 new StatModifiersBehavior())),
 
@@ -88,6 +91,7 @@ namespace CG.CombatFramework.Editor
                     new HealAbsorbStep()),
                 new FriendlyFireStep(),
                 new ImmuneWithTagStep(),
+                new StatusModifierStep(),
                 new EvadeStep(),
                 new CritStrikeStep(),
                 new HitboxMultiplierStep(),

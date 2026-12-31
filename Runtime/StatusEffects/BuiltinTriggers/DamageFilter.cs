@@ -12,7 +12,7 @@ namespace CG.CombatFramework
             return result.Total > 0f && result.Total >= minimumDamage;
         }
 
-        private static bool Matches(DamageType[] types, DamageType type)
+        public static bool Matches(DamageType[] types, DamageType type)
         {
             if(types == null || types.Length == 0) return true;
             if(type == null) return false;

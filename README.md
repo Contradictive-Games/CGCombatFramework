@@ -12,7 +12,7 @@ Build weapons, abilities, and status effects in the inspector.
 ## Highlights
 
 - **Everything is built in the inspector.** Build anything with a variety of combinations to suit whatever you need.
-- **Many built-in building blocks.** 18 actions, 7 targeting types, 14 conditions, 9 value scalers, 8 damage steps, 1 heal step, 4 steps that work on both, 5 firing modes, 5 resource regen rules, multiple status effects and triggers.
+- **Many built-in building blocks.** 18 actions, 7 targeting types, 14 conditions, 9 value scalers, 9 damage steps, 1 heal step, 4 steps that work on both, 5 firing modes, 5 resource regen rules, multiple status effects and triggers.
 - **Easy to add custom types.** Implement one interface and add a single attribute to be able to choose your custom types in the inspector.
 - **Zero garbage on hot paths.** Per frame, enforced by allocation tests that fail the test run.
 - **Many automated tests.** EditMode tests, PlayMode tests, and performance suites.
@@ -139,6 +139,8 @@ Critical Strike, Immune With Tag, Flat Reduction and Stat Multiplier can go in e
 If two units take damage the same way but heal differently, let them share one pipeline and assign the second unit a **Heal Pipeline** override on its Health Component. Its heals then use the heal steps of the override.
 
 A **Heal Absorb** status effect soaks up healing until it runs out. It needs a Heal Absorb step in the heal list, usually last.
+
+A **Damage Modifier** status effect changes the damage its host takes or deals, like a mark or a damage buff. It needs a `StatusModifierStep` in the damage list of every pipeline, before Critical Strike.
 
 ### Status Effects and Triggers
 
@@ -742,6 +744,7 @@ Each system has a profiler marker (`CG.Combat.*`).
 | Sphere delivery among 200 units (~20 hits)          | 18µs   | delivery        |
 | 100 projectiles in flight                           | 0.24ms | simulation step |
 | 200 burning units, combat tick                      | 26µs   | frame           |
+| Status Modifiers step, 5 morifiers on each unit     | 490ns  | hit             |
 
 ---
 

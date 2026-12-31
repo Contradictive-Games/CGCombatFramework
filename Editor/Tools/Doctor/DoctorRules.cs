@@ -123,7 +123,8 @@ namespace CG.CombatFramework.Editor
             new DoctorRule("resistances", "Unused resistances", "Damage types whose resistance stat no stat profile has.", true, Resistances),
             new DoctorRule("units", "Units", "The Combat Studio's unit checks for every unit prefab.", true, Units),
             new DoctorRule("pipeline-order", "Pipeline order tips", "Minimum Damage placed before other steps that lower damage.", false, PipelineOrder),
-            new DoctorRule("heal-absorb", "Heal absorb steps", "Health pipelines without a Heal Absorb step when a status effect absorbs healing.", true, HealAbsorb)
+            new DoctorRule("heal-absorb", "Heal absorb steps", "Health pipelines without a Heal Absorb step when a status effect absorbs healing.", true, HealAbsorb),
+            new DoctorRule("status-modifiers", "Status modifier steps", "Health pipelines without a Status Modifiers step when a status effect changes damage.", true, StatusModifiers)
         };
 
         private static string Name(Object asset) => StudioKinds.NameOf(asset);
@@ -418,12 +419,22 @@ namespace CG.CombatFramework.Editor
 
         private static void HealAbsorb(DoctorRule rule, DoctorScan scan, List<Finding> into)
         {
-            var effect = CombatTools.CombatAssets().OfType<StatusEffectDefinition>().FirstOrDefault(e => (e.Behaviors ?? Array.Empty<IStatusEffectBehavior>()).Any(b => b is HealAbsorbBehavior));
+            MissingStep<HealAbsorbBehavior>(rule, scan, into, p => p.HealSteps, s => s is HealAbsorbStep, "No Heal Absorb step, so heals ignore effects like");
+        }
+        
+        private static void StatusModifiers(DoctorRule rule, DoctorScan scan, List<Finding> into)
+        {
+            MissingStep<DamageModifierBehavior>(rule, scan, into, p => p.DamageSteps, s => s is StatusModifierStep, "No Status Modifiers step, so hits ignore effects like");
+        }
+        
+        private static void MissingStep<T>(DoctorRule rule, DoctorScan scan, List<Finding> into, Func<HealthPipeline, object[]> stepsOf, Func<object, bool> matches, string message) where T : IStatusEffectBehavior
+        {
+            var effect = CombatTools.CombatAssets().OfType<StatusEffectDefinition>().FirstOrDefault(e => (e.Behaviors ?? Array.Empty<IStatusEffectBehavior>()).Any(b => b is T));
             if(effect == null) return;
             foreach(var pipeline in scan.All<HealthPipeline>())
             {
-                if((pipeline.HealSteps ?? Array.Empty<IHealStep>()).Any(s => s is HealAbsorbStep)) continue;
-                into.Add(new Finding(rule, Severity.Info, pipeline, null, null, $"No Heal Absorb step, so heals ignore effects like {Name(effect)}"));
+                if((stepsOf(pipeline) ?? Array.Empty<object>()).Any(matches)) continue;
+                into.Add(new Finding(rule, Severity.Info, pipeline, null, null, $"{message} {Name(effect)}"));
             }
         }
 

@@ -57,7 +57,7 @@ namespace CG.CombatFramework.Editor
                 When(ActionEvent.Tick, Damage(2f, DamageFlags.Periodic, new StacksScaler())))),
 
             new StudioTemplate("Regeneration", asset => Effect(asset, 10f, 1f, EffectStackingMode.Refresh, 1,
-                When(ActionEvent.Tick, Make<HealAction>(("amount", new ScalableValue(5f)))))),
+                When(ActionEvent.Tick, Make<HealAction>(("amount", new ScalableValue(5f)), ("flags", HealFlags.Periodic))))),
 
             new StudioTemplate("Stat Buff", asset => Effect(asset, 8f, 0f, EffectStackingMode.Refresh, 1,
                 new StatModifiersBehavior())),
@@ -96,6 +96,16 @@ namespace CG.CombatFramework.Editor
                 new MinimumDamageStep()))
         };
 
+        public static readonly StudioTemplate[] HealPipelines =
+        {
+            new StudioTemplate("Standard", asset => ((HealPipeline)asset).Steps = new IHealStep[]
+            {
+                new BlockHealWithTagStep(),
+                new HealingStatsStep(),
+                new CritHealStep()
+            })
+        };
+
         private static void Ability(ScriptableObject asset, IFireMode mode, IFireGate[] gates, IDelivery[] deliveries)
         {
             var ability = (AbilityDefinition)asset;
@@ -115,7 +125,8 @@ namespace CG.CombatFramework.Editor
         }
 
         private static void Pipeline(ScriptableObject asset, params IDamageStep[] steps) => ((DamagePipeline)asset).Steps = steps;
-
+        private static void Pipeline(ScriptableObject asset, IPipeline type, params IPipelineStep[] steps) => ((IPipeline)asset).Steps = steps;
+        
         private static IFireGate[] Gates(params IFireGate[] gates) => gates;
         private static IDelivery[] Deliver(params IDelivery[] deliveries) => deliveries;
         private static IAction[] Then(params IAction[] actions) => actions;

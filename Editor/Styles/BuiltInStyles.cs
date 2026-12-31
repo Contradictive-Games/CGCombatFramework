@@ -21,6 +21,7 @@ namespace CG.CombatFramework.Editor
             { typeof(AbilityDefinition), "cg-kind-ability" },
             { typeof(StatusEffectDefinition), "cg-kind-effect" },
             { typeof(DamagePipeline), "cg-kind-pipeline" },
+            { typeof(HealPipeline), "cg-kind-healpipeline"},
             { typeof(UnitStatProfile), "cg-kind-profile" },
             { typeof(StatType), "cg-kind-stat" },
             { typeof(ResourceType), "cg-kind-resource" },

@@ -10,6 +10,7 @@ namespace CG.CombatFramework
         [Header("Settings")]
         [SerializeField] private ResourceType healthType;
         [SerializeField] private DamagePipeline pipeline;
+        [SerializeField] private HealPipeline healPipeline;
         [SerializeField, Tooltip("Optional tag granted while dead")] private CombatTag deadTag;
 
 
@@ -86,14 +87,19 @@ namespace CG.CombatFramework
             return result;
         }
 
-        public HealResult ApplyHeal(float amount, in ActionContext ctx)
-        {
-            if (IsDead || resource == null || !owner.IsSpawned) return HealResult.Ignored();
-            float healed = resource.Add(amount, ChangeReason.Heal, ctx);
-            if (healed <= 0f) return HealResult.Ignored();
+        public HealResult ApplyHeal(float amount, in ActionContext ctx) => ApplyHeal(new HealRequest(amount, in ctx));
 
-            var result = new HealResult(healed, amount - healed, false, in ctx);
-            var source = ctx.SourceUnit;
+        public HealResult ApplyHeal(in HealRequest request)
+        {
+            if(IsDead || resource == null || !owner.IsSpawned) return HealResult.Ignored();
+
+            var calc = healPipeline != null ? healPipeline.Run(in request, owner) : new HealCalculation(in request, owner);
+            float healed = resource.Add(calc.Amount, ChangeReason.Heal, request.Context);
+            if(healed <= 0f) return HealResult.Ignored();
+
+            var result = new HealResult(healed, calc.Amount - healed, calc.IsCrit, in request.Context);
+            var source = request.Context.SourceUnit;
+
             GameEvents.Raise(owner, new HealReceivedEvent(owner, source, in result));
             GameEvents.Raise(source, new HealDealtEvent(source, owner, in result));
             return result;

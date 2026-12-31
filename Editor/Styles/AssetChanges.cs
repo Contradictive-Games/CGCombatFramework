@@ -37,7 +37,8 @@ namespace CG.CombatFramework.Editor
             {
                 var type = AssetDatabase.GetMainAssetTypeAtPath(AssetDatabase.GUIDToAssetPath(guid));
                 if(type == null) continue;
-                if(typeof(GameDefinition).IsAssignableFrom(type) || typeof(DamagePipeline).IsAssignableFrom(type) || type == typeof(UnityEngine.GameObject)) return true;
+                if(typeof(GameDefinition).IsAssignableFrom(type) || type == typeof(DamagePipeline)
+                    || type == typeof(HealPipeline) || type == typeof(UnityEngine.GameObject)) return true;
             }
             return false;
         }
@@ -57,7 +58,7 @@ namespace CG.CombatFramework.Editor
             if(path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)) return UnitLibrary.Touches(path);
             var type = AssetDatabase.GetMainAssetTypeAtPath(path);
             if(type == null) return path.EndsWith(".asset", StringComparison.OrdinalIgnoreCase);
-            return typeof(GameDefinition).IsAssignableFrom(type) || typeof(DamagePipeline).IsAssignableFrom(type);
+            return typeof(GameDefinition).IsAssignableFrom(type) || type == typeof(DamagePipeline) || type == typeof(HealPipeline);
         }
 
         public static bool Contains(IReadOnlyCollection<string> guids, UnityEngine.Object asset)

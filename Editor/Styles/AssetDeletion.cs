@@ -53,7 +53,7 @@ namespace CG.CombatFramework.Editor
         private static IEnumerable<string> Candidates()
         {
             var paths = new HashSet<string>();
-            foreach(var filter in new[] { "t:GameDefinition", "t:DamagePipeline", "t:Scene" })
+            foreach(var filter in new[] { "t:GameDefinition", "t:DamagePipeline", "t:HealPipeline", "t:Scene" })
             {
                 foreach(var guid in AssetDatabase.FindAssets(filter, new[] { "Assets" }))
                 {

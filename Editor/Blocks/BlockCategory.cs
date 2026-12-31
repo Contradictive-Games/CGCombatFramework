@@ -15,6 +15,7 @@ namespace CG.CombatFramework.Editor
         Gate,
         FireMode,
         DamageStep,
+        HealStep,
         Regen,
         Behavior,
         Trigger,
@@ -37,6 +38,7 @@ namespace CG.CombatFramework.Editor
             if(typeof(IFireGate).IsAssignableFrom(type)) return BlockCategory.Gate;
             if(typeof(IFireMode).IsAssignableFrom(type)) return BlockCategory.FireMode;
             if(typeof(IDamageStep).IsAssignableFrom(type)) return BlockCategory.DamageStep;
+            if(typeof(IHealStep).IsAssignableFrom(type)) return BlockCategory.HealStep;
             if(typeof(IRegenRule).IsAssignableFrom(type)) return BlockCategory.Regen;
             if(typeof(IStatusEffectBehavior).IsAssignableFrom(type)) return BlockCategory.Behavior;
             if(typeof(IDefinitionData).IsAssignableFrom(type)) return BlockCategory.Data;

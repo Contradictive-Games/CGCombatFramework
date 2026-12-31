@@ -480,7 +480,8 @@ namespace CG.CombatFramework.Editor
 
         private void OnHeal(in HealReceivedEvent evt)
         {
-            Add(new LogEntry { Kind = LogKind.Heal, Source = evt.Source, Target = evt.Unit, Amount = evt.Result.Healed, Text = $"{NameOf(evt.Source)} → {NameOf(evt.Unit)}: healed {evt.Result.Healed:0.##}" });
+            Add(new LogEntry { Kind = LogKind.Heal, Source = evt.Source, Target = evt.Unit, Amount = evt.Result.Healed, Crit = evt.Result.IsCrit,
+            Text = $"{NameOf(evt.Source)} → {NameOf(evt.Unit)}: healed {evt.Result.Healed:0.##}{(evt.Result.IsCrit ? " (crit)" : string.Empty)}" });
         }
 
         private void OnDied(in DiedEvent evt)

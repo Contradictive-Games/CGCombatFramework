@@ -133,6 +133,9 @@ namespace CG.CombatFramework.Editor
                 pipeline != null ? CombatEditorStyles.Chip(steps == 1 ? "1 step" : $"{steps} steps") : null,
                 pipeline != null ? Small("Edit Pipeline", () => CombatStudioWindow.Open(pipeline)) : null,
                 prefab != null ? Small("Test Damage", () => PipelineTesterWindow.OpenWithDefender(prefab)) : pipeline != null ? Small("Test Pipeline", () => PipelineTesterWindow.Open(pipeline)) : null));
+
+            var healPipeline = UnitLibrary.HealPipelineOf(gameObject);
+            if(healPipeline != null) summary.Add(Row(Small("Edit Heal Pipeline", () => CombatStudioWindow.Open(healPipeline))));
         }
 
         protected override void Live(VisualElement root)

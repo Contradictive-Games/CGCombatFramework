@@ -53,7 +53,7 @@ namespace CG.CombatFramework.Editor
             window.Scan();
         }
 
-        public static bool Covers(Object asset) => asset is GameDefinition || asset is DamagePipeline || UnitLibrary.IsUnit(asset);
+        public static bool Covers(Object asset) => asset is GameDefinition || asset is DamagePipeline || asset is HealPipeline || UnitLibrary.IsUnit(asset);
 
         private void OnEnable()
         {

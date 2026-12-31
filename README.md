@@ -12,7 +12,7 @@ Build weapons, abilities, and status effects in the inspector.
 ## Highlights
 
 - **Everything is built in the inspector.** Build anything with a variety of combinations to suit whatever you need.
-- **Many built-in building blocks.** 18 actions, 7 targeting types, 14 conditions, 9 value scalers, 11 damage steps, 5 firing modes, 5 resource regen rules, multiple status effects and triggers.
+- **Many built-in building blocks.** 18 actions, 7 targeting types, 14 conditions, 9 value scalers, 11 damage steps, 3 healing steps, 5 firing modes, 5 resource regen rules, multiple status effects and triggers.
 - **Easy to add custom types.** Implement one interface and add a single attribute to be able to choose your custom types in the inspector.
 - **Zero garbage on hot paths.** Per frame, enforced by allocation tests that fail the test run.
 - **Many automated tests.** EditMode tests, PlayMode tests, and performance suites.
@@ -134,6 +134,10 @@ Each unit's health runs incoming damage through an ordered list of steps defined
 
 ![project settings window](Documentation~/images/damagepipelineexamples.png "Package Settings Window")
 
+### Heal Pipeline
+
+Heals can run through their own ordered list of steps too. Assign a `HealPipeline` to the target's Health Component. The built-in steps multiply by healing stats, roll for a critical heal, or block the heal while the target has a tag. Without a pipeline heals are applied as-is. Regen and revive always skip it.
+
 ### Status Effects and Triggers
 
 A status effect is a timed bundle of effects. Effects are very powerful and can perform a lot of different things. Adding tags, stat modifiers, actions. This can handle different use cases like class passive effects, elite affixes, burns, stuns, item bonuses, buffs, debuffs, HoTs, etc. Effects are stackable through refresh, adding duration, and independent stacks. Effects can stack per caster and are pooled.
@@ -219,7 +223,7 @@ Everything lives under `Tools/CG Combat Framework`, and every window has a `Tool
 
 | Tool          | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Combat Studio   | One window with tabs for units, abilities, status effects and damage pipelines. Abilities, effects and pipelines are edited as an outline and detail view, with templates, search by building block, drag to reorder, copy and paste blocks, and keyboard shortcuts. Double clicking one of these assets opens it here. The Units tab is an overview of every unit prefab with problem checks and one click fixes, plus a wizard that makes a unit prefab from an archetype (Player, Enemy, Boss, Destructible, Summon, Training Dummy or Blank). Missing stat, resource and slot types are created for you |
+| Combat Studio   | One window with tabs for units, abilities, status effects, damage pipelines, and heal pipelines. Abilities, effects and pipelines are edited as an outline and detail view, with templates, search by building block, drag to reorder, copy and paste blocks, and keyboard shortcuts. Double clicking one of these assets opens it here. The Units tab is an overview of every unit prefab with problem checks and one click fixes, plus a wizard that makes a unit prefab from an archetype (Player, Enemy, Boss, Destructible, Summon, Training Dummy or Blank). Missing stat, resource and slot types are created for you |
 | Pipeline Tester | Runs a hit through a damage pipeline between two sandbox units and shows each step's numbers. Turn steps off, drag them into a new order, see the spread over many random hits, and try every order of the steps to see how much order matters                                                                                                                                                                                                                                                                                                                                                            |
 | Database        | Every definition, pipeline and unit in the project, in collapsible category sections, as a grid or a sortable list with column toggles. It has a Name / ID / File toggle, duplicate ID warnings and a details panel                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Combat Doctor   | Easily find and fix issues with assets using the package                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -358,6 +362,7 @@ The `Amount` reaches a `TriggeredAmount` scaler, so an action could scale with t
 | `IUnitComponent`        | A new unit component with spawn/despawn/binding hooks |
 | `IDelivery`             | A new behavior when an ability successfully fires      |
 | `IDamageStep`           | A new calculation to be done on damage                |
+| `IHealStep`             | A new calculation to be done on heals                 |
 | `IArrivalSequence`/`IDepartureSequence` | A sequence to happen when a unit arrives/leaves |
 | `IUnitView`             | A component that binds to a Unit (and likely displays info) |
 | `IDefinitionData`       | Visuals, sounds, or more data on a `GameDefinition`   |

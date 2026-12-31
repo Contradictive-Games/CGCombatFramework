@@ -56,7 +56,7 @@ namespace CG.CombatFramework.Editor
 
         private static readonly Type[] known =
         {
-            typeof(Unit), typeof(AbilityDefinition), typeof(StatusEffectDefinition), typeof(DamagePipeline), typeof(UnitStatProfile), typeof(StatType),
+            typeof(Unit), typeof(AbilityDefinition), typeof(StatusEffectDefinition), typeof(DamagePipeline), typeof(HealPipeline), typeof(UnitStatProfile), typeof(StatType),
             typeof(ResourceType), typeof(DamageType), typeof(StatModifierDefinition), typeof(CombatTag), typeof(Faction), typeof(AbilitySlot)
         };
 
@@ -77,6 +77,11 @@ namespace CG.CombatFramework.Editor
             {
                 var asset = AssetDatabase.LoadAssetAtPath<DamagePipeline>(AssetDatabase.GUIDToAssetPath(guid));
                 if(asset != null) byType[typeof(DamagePipeline)].Items.Add(asset);
+            }
+            foreach(var guid in AssetDatabase.FindAssets("t:HealPipeline"))
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<HealPipeline>(AssetDatabase.GUIDToAssetPath(guid));
+                if(asset != null) byType[typeof(HealPipeline)].Items.Add(asset);
             }
             byType[typeof(Unit)].Items.AddRange(UnitLibrary.All.Where(u => u != null));
 
@@ -231,6 +236,8 @@ namespace CG.CombatFramework.Editor
                     return effect.MaxStacks > 1 ? $"{duration} · up to {effect.MaxStacks} stacks" : duration;
                 case DamagePipeline pipeline:
                     return Count(pipeline.Steps?.Length ?? 0, "step");
+                case HealPipeline healPipeline:
+                    return Count(healPipeline.Steps?.Length ?? 0, "step");
                 case UnitStatProfile profile:
                     return $"{Count(profile.Stats?.Length ?? 0, "stat")} · {Count(profile.Resources?.Length ?? 0, "resource")}";
                 case StatType stat:

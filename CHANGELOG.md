@@ -7,6 +7,9 @@
 - Hit Chance damage step, which fails as Missed
 - Bypass Tag on the Evade step
 - When and Types on the On Damage Dealt trigger, Types and Crits Only on On Damage Taken
+- Heal Pipeline, an optional asset on the Health Component with Healing Stats, Critical Heal and Block With Tag steps
+- Flags on the Heal action (Cannot Crit and Periodic)
+- `IHealth.ApplyHeal(in HealRequest)`. Custom `IHealth` types keep working without it
 
 ### Changed
 - **Breaking** Renamed core concepts. Saved assets, prefabs and scenes upgrade by themselves, code that uses the old names has to be updated

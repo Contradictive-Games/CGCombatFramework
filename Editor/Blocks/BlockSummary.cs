@@ -98,6 +98,10 @@ namespace CG.CombatFramework.Editor
             { typeof(MinimumDamageStep), "{minimum} · {minimumShare?:%} of hit" },
             { typeof(ShieldAbsorbStep), "{shield} · {absorbShare:%}" },
 
+            { typeof(BlockHealWithTagStep), "{tag}" },
+            { typeof(CritHealStep), "{critChanceStat} · {critHealingStat}" },
+            { typeof(HealingStatsStep), "{healingDoneStat} · {healingReceivedStat}" },
+
             { typeof(DecayRegen), "-{perSecond}/s · floor {floorPercent?:%}" },
             { typeof(DelayAfterLoss), "{delay}s · {then}" },
             { typeof(FlatRegen), "{perSecond}/s" },

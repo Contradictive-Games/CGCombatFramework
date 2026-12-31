@@ -9,6 +9,7 @@ namespace CG.CombatFramework
 
         public DamageResult ApplyDamage(in DamageRequest request);
         public HealResult ApplyHeal(float amount, in ActionContext ctx);
+        public HealResult ApplyHeal(in HealRequest request) => ApplyHeal(request.Amount, in request.Context);
 
         public void Kill(in ActionContext ctx);
         public void Revive(float normalized = 1f, in ActionContext ctx = default);

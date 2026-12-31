@@ -17,7 +17,7 @@ namespace CG.CombatFramework.Editor
         [Min(0f)] public float Power = 1f;
         [Min(0f), Tooltip("Seconds to simulate. 0 = until the effect ends, up to 60s")] public float Duration;
         [Range(10, 240), Tooltip("Simulation steps per second")] public int TickRate = 60;
-        [Tooltip("Damage on the host goes through its damage pipeline")] public bool UsePipeline = true;
+        [Tooltip("Damage and heals on the host go through its pipeline")] public bool UsePipeline = true;
         [Tooltip("Leave empty to use the host's own pipeline")] public DamagePipeline Pipeline;
         [Min(0f), Tooltip("The source hits the host this often. 0 = never. Good for testing On Damage Taken triggers")] public float IncomingEvery;
         [Min(0f)] public float IncomingDamage = 10f;
@@ -77,14 +77,14 @@ namespace CG.CombatFramework.Editor
 
         public void Register(ITickable tickable)
         {
-            if(tickable != null && !tickables.Contains(tickable)) tickables.Add(tickable);
+            if (tickable != null && !tickables.Contains(tickable)) tickables.Add(tickable);
         }
 
         public void Unregister(ITickable tickable) => tickables.Remove(tickable);
 
         public void Tick(float deltaTime)
         {
-            for(int i = 0; i < tickables.Count; i++)
+            for (int i = 0; i < tickables.Count; i++)
             {
                 tickables[i].Tick(deltaTime);
             }
@@ -96,13 +96,15 @@ namespace CG.CombatFramework.Editor
         private readonly SandboxUnit owner;
         private readonly IResource resource;
         private readonly DamagePipeline pipeline;
+        private readonly HealPipeline healPipeline;
         private readonly ListenerList<IHealthListener> listeners = new();
 
-        public SandboxHealth(SandboxUnit owner, IResource resource, DamagePipeline pipeline)
+        public SandboxHealth(SandboxUnit owner, IResource resource, DamagePipeline pipeline, HealPipeline healPipeline)
         {
             this.owner = owner;
             this.resource = resource;
             this.pipeline = pipeline;
+            this.healPipeline = healPipeline;
         }
 
         public IReadonlyResource Resource => resource;
@@ -114,7 +116,7 @@ namespace CG.CombatFramework.Editor
 
         public DamageResult ApplyDamage(in DamageRequest request)
         {
-            if(IsDead || resource == null) return DamageResult.Ignored(in request);
+            if (IsDead || resource == null) return DamageResult.Ignored(in request);
             var calc = pipeline != null ? pipeline.Run(in request, owner) : new DamageCalculation(in request, owner);
             float dealt = resource.Remove(calc.Amount, ChangeReason.Damage, request.Context);
             bool killed = resource.IsDepleted;
@@ -122,30 +124,33 @@ namespace CG.CombatFramework.Editor
             var source = request.Context.SourceUnit;
             GameEvents.Raise(owner, new DamageReceivedEvent(owner, source, in result));
             GameEvents.Raise(source, new DamageDealtEvent(source, owner, in result));
-            if(killed) Die(new DeathInfo(owner, source?.Root(), in request.Context, result));
+            if (killed) Die(new DeathInfo(owner, source?.Root(), in request.Context, result));
             return result;
         }
 
-        public HealResult ApplyHeal(float amount, in ActionContext ctx)
+        public HealResult ApplyHeal(float amount, in ActionContext ctx) => ApplyHeal(new HealRequest(amount, in ctx));
+
+        public HealResult ApplyHeal(in HealRequest request)
         {
-            if(IsDead || resource == null) return HealResult.Ignored();
-            float healed = resource.Add(amount, ChangeReason.Heal, ctx);
-            if(healed <= 0f) return HealResult.Ignored();
-            var result = new HealResult(healed, amount - healed, false, in ctx);
-            GameEvents.Raise(owner, new HealReceivedEvent(owner, ctx.SourceUnit, in result));
+            if (IsDead || resource == null) return HealResult.Ignored();
+            var calc = healPipeline != null ? healPipeline.Run(in request, owner) : new HealCalculation(in request, owner);
+            float healed = resource.Add(calc.Amount, ChangeReason.Heal, request.Context);
+            if (healed <= 0f) return HealResult.Ignored();
+            var result = new HealResult(healed, calc.Amount - healed, calc.IsCrit, in request.Context);
+            GameEvents.Raise(owner, new HealReceivedEvent(owner, request.Context.SourceUnit, in result));
             return result;
         }
 
         public void Kill(in ActionContext ctx)
         {
-            if(IsDead || resource == null) return;
+            if (IsDead || resource == null) return;
             resource.Set(0f, ChangeReason.Damage, in ctx);
             Die(new DeathInfo(owner, ctx.SourceUnit, in ctx, null));
         }
 
         public void Revive(float normalized = 1f, in ActionContext ctx = default)
         {
-            if(!IsDead || resource == null) return;
+            if (!IsDead || resource == null) return;
             IsDead = false;
             LastDeath = null;
             resource.RegenPaused = false;
@@ -153,7 +158,7 @@ namespace CG.CombatFramework.Editor
             var revived = new RevivedEvent(owner, ctx.SourceUnit, resource.Current);
             GameEvents.Raise(owner, in revived);
             var items = listeners.Items;
-            for(int i = 0; i < items.Length; i++)
+            for (int i = 0; i < items.Length; i++)
             {
                 items[i].OnRevived(in revived);
             }
@@ -167,7 +172,7 @@ namespace CG.CombatFramework.Editor
             var died = new DiedEvent(in info);
             GameEvents.Raise(owner, in died);
             var items = listeners.Items;
-            for(int i = 0; i < items.Length; i++)
+            for (int i = 0; i < items.Length; i++)
             {
                 items[i].OnDied(in died);
             }
@@ -186,14 +191,14 @@ namespace CG.CombatFramework.Editor
         {
             var report = new EffectReport();
             var effect = settings.Effect;
-            if(effect == null) return report;
+            if (effect == null) return report;
 
             var tickField = typeof(CombatServices).GetField("tickSource", BindingFlags.NonPublic | BindingFlags.Static);
             var previousTicks = tickField?.GetValue(null);
             float previousTime = CombatServices.Time;
             var previousRandom = CombatServices.Random;
             var ticks = new ManualTickSource();
-            if(tickField != null) CombatServices.TickSource = ticks;
+            if (tickField != null) CombatServices.TickSource = ticks;
             else report.Notes.Add("Delay actions can't run here, so anything delayed is skipped");
             CombatServices.Random = new TesterRandom(RollMode.Random, settings.Seed);
 
@@ -206,14 +211,15 @@ namespace CG.CombatFramework.Editor
                 host.Load(settings.Host, "Host");
                 source.Load(settings.Source, "Source");
                 var pipeline = settings.UsePipeline ? settings.Pipeline != null ? settings.Pipeline : UnitLibrary.PipelineOf(settings.Host.Unit) : null;
-                var hostHealth = Health(host, settings.Host, pipeline, out bool virtualPool);
-                var sourceHealth = Health(source, settings.Source, null, out _);
+                var healPipeline = settings.UsePipeline ? UnitLibrary.HealPipelineOf(settings.Host.Unit) : null;
+                var hostHealth = Health(host, settings.Host, pipeline, healPipeline, out bool virtualPool);
+                var sourceHealth = Health(source, settings.Source, null, null, out _);
                 hostEffects = Effects(host);
                 sourceEffects = Effects(source);
                 Watch(report, host, source, () => clock);
 
                 var stats = TrackedStats(effect, host);
-                foreach(var stat in stats)
+                foreach (var stat in stats)
                 {
                     float value = host.Stats.GetValue(stat, stat.DefaultValue);
                     report.Stats.Add(new StatTrack { Stat = stat, Base = value, Min = value, Max = value, End = value });
@@ -232,20 +238,20 @@ namespace CG.CombatFramework.Editor
                 report.HealthMax = hostHealth.Resource?.Max ?? 0f;
                 int lastStacks = 0;
 
-                while(clock <= limit + 0.00001f)
+                while (clock <= limit + 0.00001f)
                 {
-                    while(applied < settings.Applications && clock + 0.00001f >= nextApply)
+                    while (applied < settings.Applications && clock + 0.00001f >= nextApply)
                     {
                         hostEffects.Apply(effect, source, settings.Stacks, settings.Power);
                         applied++;
                         nextApply += settings.Interval;
                     }
-                    if(settings.IncomingEvery > 0f && clock + 0.00001f >= nextIncoming)
+                    if (settings.IncomingEvery > 0f && clock + 0.00001f >= nextIncoming)
                     {
                         Hit(source, host, hostHealth, settings.IncomingDamage, report, clock, false);
                         nextIncoming += settings.IncomingEvery;
                     }
-                    if(settings.OutgoingEvery > 0f && clock + 0.00001f >= nextOutgoing)
+                    if (settings.OutgoingEvery > 0f && clock + 0.00001f >= nextOutgoing)
                     {
                         Hit(host, source, sourceHealth, settings.OutgoingDamage, report, clock, true);
                         nextOutgoing += settings.OutgoingEvery;
@@ -259,14 +265,14 @@ namespace CG.CombatFramework.Editor
                     clock += step;
 
                     int stacks = hostEffects.GetStacks(effect);
-                    if(stacks != lastStacks)
+                    if (stacks != lastStacks)
                     {
                         report.Stacks.Add(new Vector2(clock, stacks));
                         lastStacks = stacks;
                     }
                     report.MaxStacks = Mathf.Max(report.MaxStacks, stacks);
                     report.Health.Add(new Vector2(clock, hostHealth.Resource?.Current ?? 0f));
-                    foreach(var track in report.Stats)
+                    foreach (var track in report.Stats)
                     {
                         float value = host.Stats.GetValue(track.Stat, track.Stat.DefaultValue);
                         track.Min = Mathf.Min(track.Min, value);
@@ -274,31 +280,31 @@ namespace CG.CombatFramework.Editor
                         track.End = value;
                     }
 
-                    if(settings.Duration > 0f || clock < lastApplication) continue;
+                    if (settings.Duration > 0f || clock < lastApplication) continue;
                     bool quiet = !hostEffects.Has(effect);
-                    if(!quiet)
+                    if (!quiet)
                     {
                         quietSince = -1f;
                         continue;
                     }
-                    if(quietSince < 0f) quietSince = clock;
-                    if(clock - quietSince >= k_Tail) break;
+                    if (quietSince < 0f) quietSince = clock;
+                    if (clock - quietSince >= k_Tail) break;
                 }
 
                 report.Duration = clock;
-                if(report.EndedAt < 0f && hostEffects.Has(effect)) report.Notes.Add(settings.Duration > 0f ? $"Still active after {settings.Duration:0.#}s" : $"Still active after {k_AutoLimit:0}s, so it may be permanent");
-                if(effect.IsPermanent && settings.Duration <= 0f) report.Notes.Add("This effect is permanent, so it only ends when dispelled or the host dies");
-                if(pipeline == null && settings.UsePipeline) report.Notes.Add("The host has no damage pipeline, so damage isn't reduced");
-                if(virtualPool) report.Notes.Add("The host has no health pool, so damage is counted against a very large one");
+                if (report.EndedAt < 0f && hostEffects.Has(effect)) report.Notes.Add(settings.Duration > 0f ? $"Still active after {settings.Duration:0.#}s" : $"Still active after {k_AutoLimit:0}s, so it may be permanent");
+                if (effect.IsPermanent && settings.Duration <= 0f) report.Notes.Add("This effect is permanent, so it only ends when dispelled or the host dies");
+                if (pipeline == null && settings.UsePipeline) report.Notes.Add("The host has no damage pipeline, so damage isn't reduced");
+                if (virtualPool) report.Notes.Add("The host has no health pool, so damage is counted against a very large one");
             }
             finally
             {
-                if(hostEffects != null) ((IUnitComponent)hostEffects).OnDespawned(DespawnReason.Unloaded);
-                if(sourceEffects != null) ((IUnitComponent)sourceEffects).OnDespawned(DespawnReason.Unloaded);
-                if(hostEffects != null) ((IUnitComponent)hostEffects).Unbind();
-                if(sourceEffects != null) ((IUnitComponent)sourceEffects).Unbind();
+                if (hostEffects != null) ((IUnitComponent)hostEffects).OnDespawned(DespawnReason.Unloaded);
+                if (sourceEffects != null) ((IUnitComponent)sourceEffects).OnDespawned(DespawnReason.Unloaded);
+                if (hostEffects != null) ((IUnitComponent)hostEffects).Unbind();
+                if (sourceEffects != null) ((IUnitComponent)sourceEffects).Unbind();
                 CombatScheduler.Clear();
-                if(tickField != null) CombatServices.TickSource = previousTicks as ITickSource;
+                if (tickField != null) CombatServices.TickSource = previousTicks as ITickSource;
                 typeof(CombatServices).GetField("time", BindingFlags.NonPublic | BindingFlags.Static)?.SetValue(null, previousTime);
                 CombatServices.Random = previousRandom;
                 host.Dispose();
@@ -307,19 +313,19 @@ namespace CG.CombatFramework.Editor
             return report;
         }
 
-        private static SandboxHealth Health(SandboxUnit unit, SandboxSetup setup, DamagePipeline pipeline, out bool virtualPool)
+        private static SandboxHealth Health(SandboxUnit unit, SandboxSetup setup, DamagePipeline pipeline, HealPipeline healPipeline, out bool virtualPool)
         {
             virtualPool = false;
             var type = UnitLibrary.HealthOf(setup.Unit);
             IResource resource = null;
-            if(type != null) unit.Resources.TryGet(type, out resource);
-            if(resource == null)
+            if (type != null) unit.Resources.TryGet(type, out resource);
+            if (resource == null)
             {
                 Resource fallback = null;
-                foreach(var each in unit.Resources.All)
+                foreach (var each in unit.Resources.All)
                 {
-                    if(!(each is Resource found)) continue;
-                    if(found.Type != null && DefinitionAssets.Key(StudioKinds.NameOf(found.Type)).Contains("health"))
+                    if (!(each is Resource found)) continue;
+                    if (found.Type != null && DefinitionAssets.Key(StudioKinds.NameOf(found.Type)).Contains("health"))
                     {
                         resource = found;
                         break;
@@ -328,14 +334,14 @@ namespace CG.CombatFramework.Editor
                 }
                 resource ??= fallback;
             }
-            if(resource == null)
+            if (resource == null)
             {
                 var pool = new Resource(null, k_VirtualHealth, owner: unit);
                 pool.ResetTo(k_VirtualHealth);
                 resource = pool;
                 virtualPool = true;
             }
-            var health = new SandboxHealth(unit, resource, pipeline);
+            var health = new SandboxHealth(unit, resource, pipeline, healPipeline);
             unit.Add(health);
             return health;
         }
@@ -361,7 +367,7 @@ namespace CG.CombatFramework.Editor
             host.Events.Subscribe<StatusEffectRemovedEvent>((in StatusEffectRemovedEvent evt) =>
             {
                 report.Events.Add(new EffectEvent { Time = now(), Kind = EffectEventKind.Removed, Text = $"{StudioKinds.NameOf(evt.Effect.Definition)} removed: {evt.Reason}" });
-                if(report.EndedAt >= 0f) return;
+                if (report.EndedAt >= 0f) return;
                 report.EndedAt = now();
                 report.EndReason = evt.Reason.ToString();
             });
@@ -369,7 +375,7 @@ namespace CG.CombatFramework.Editor
             {
                 var result = evt.Result;
                 bool periodic = result.Request.Has(DamageFlags.Periodic);
-                if(periodic) report.Ticks++;
+                if (periodic) report.Ticks++;
                 report.DamageTaken += result.Dealt;
                 string type = result.Request.Type != null ? StudioKinds.NameOf(result.Request.Type) + " " : string.Empty;
                 string extra = result.Result != HitResult.Hit ? $" ({result.Result})" : result.IsCrit ? " (crit)" : result.Absorbed > 0f ? $" ({result.Absorbed:0.##} absorbed)" : string.Empty;
@@ -410,18 +416,18 @@ namespace CG.CombatFramework.Editor
         private static List<StatType> TrackedStats(StatusEffectDefinition effect, SandboxUnit host)
         {
             var stats = new HashSet<StatType>();
-            if(host.Profile != null)
+            if (host.Profile != null)
             {
-                foreach(var entry in host.Profile.Stats ?? Array.Empty<StatEntry>())
+                foreach (var entry in host.Profile.Stats ?? Array.Empty<StatEntry>())
                 {
-                    if(entry.Type != null) stats.Add(entry.Type);
+                    if (entry.Type != null) stats.Add(entry.Type);
                 }
             }
-            using(var serialized = new UnityEditor.SerializedObject(effect))
+            using (var serialized = new UnityEditor.SerializedObject(effect))
             {
-                foreach(var property in CombatTools.Walk(serialized))
+                foreach (var property in CombatTools.Walk(serialized))
                 {
-                    if(property.propertyType == UnityEditor.SerializedPropertyType.ObjectReference && property.objectReferenceValue is StatType stat) stats.Add(stat);
+                    if (property.propertyType == UnityEditor.SerializedPropertyType.ObjectReference && property.objectReferenceValue is StatType stat) stats.Add(stat);
                 }
             }
             return stats.OrderBy(s => StudioKinds.NameOf(s)).ToList();

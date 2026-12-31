@@ -154,6 +154,11 @@ namespace CG.CombatFramework.Editor
                 var asset = AssetDatabase.LoadAssetAtPath<DamagePipeline>(AssetDatabase.GUIDToAssetPath(guid));
                 if(asset != null) assets.Add(asset);
             }
+            foreach(var guid in AssetDatabase.FindAssets("t:HealPipeline"))
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<HealPipeline>(AssetDatabase.GUIDToAssetPath(guid));
+                if(asset != null) assets.Add(asset);
+            }
             return assets;
         }
 
